@@ -1,0 +1,878 @@
+{
+  "dataset": "sms-goes-abi-c13",
+  "processing_version": "1.0.0",
+  "created_utc": "2026-12-06T04:02:50+00:00",
+  "events": [
+    {
+      "event_id": "B05",
+      "name": "March 2025 central US outbreak",
+      "type": "tornado_outbreak",
+      "split": "test",
+      "satellite": "goes16",
+      "sector": "M1",
+      "window_start_utc": "2025-03-15T00:00:00+00:00",
+      "window_end_utc": "2025-03-15T06:00:00+00:00",
+      "n_scans_downloaded": 360,
+      "n_scans_processed": 360,
+      "n_segments": 2,
+      "segment_breaks": [
+        "start",
+        "grid_change"
+      ],
+      "median_interval_s": 59.999204874038696,
+      "max_interval_s": 62.93375110626221,
+      "n_holes": 0,
+      "valid_fraction": {
+        "min": 1.0,
+        "mean": 1.0
+      },
+      "n_scans_with_qc_notes": 0,
+      "n_duplicates_dropped": 0,
+      "calibration_checks": 24,
+      "calibration_max_abs_diff_K": 0.0306853247346055,
+      "n_windows": 68,
+      "n_patches": 272,
+      "n_windows_without_patch": 0,
+      "n_ctx_before": 64,
+      "n_ctx_after": 64,
+      "n_ctx_both": 60,
+      "n_windows_with_skipped_scans": 0,
+      "window_start_outcomes": {
+        "accepted": 340,
+        "segment_end": 20,
+        "missing_minute_scan": 0,
+        "interval_out_of_tolerance": 0,
+        "endpoint_gap": 0,
+        "hidden_time_deviation": 0
+      }
+    },
+    {
+      "event_id": "E01",
+      "name": "Midwest derecho (Iowa, Illinois)",
+      "type": "derecho",
+      "split": "train",
+      "satellite": "goes16",
+      "sector": "M1",
+      "window_start_utc": "2020-08-10T18:00:00+00:00",
+      "window_end_utc": "2020-08-11T00:00:00+00:00",
+      "n_scans_downloaded": 360,
+      "n_scans_processed": 360,
+      "n_segments": 1,
+      "segment_breaks": [
+        "start"
+      ],
+      "median_interval_s": 60.00061082839966,
+      "max_interval_s": 62.92639398574829,
+      "n_holes": 0,
+      "valid_fraction": {
+        "min": 0.998728,
+        "mean": 0.9999964666666668
+      },
+      "n_scans_with_qc_notes": 0,
+      "n_duplicates_dropped": 0,
+      "calibration_checks": 24,
+      "calibration_max_abs_diff_K": 0.030706273653208882,
+      "n_windows": 70,
+      "n_patches": 280,
+      "n_windows_without_patch": 0,
+      "n_ctx_before": 68,
+      "n_ctx_after": 68,
+      "n_ctx_both": 66,
+      "n_windows_with_skipped_scans": 0,
+      "window_start_outcomes": {
+        "accepted": 350,
+        "segment_end": 10,
+        "missing_minute_scan": 0,
+        "interval_out_of_tolerance": 0,
+        "endpoint_gap": 0,
+        "hidden_time_deviation": 0
+      }
+    },
+    {
+      "event_id": "E02",
+      "name": "Hurricane Ida, Louisiana landfall",
+      "type": "hurricane",
+      "split": "train",
+      "satellite": "goes16",
+      "sector": "M1",
+      "window_start_utc": "2021-08-29T06:00:00+00:00",
+      "window_end_utc": "2021-08-29T12:00:00+00:00",
+      "n_scans_downloaded": 359,
+      "n_scans_processed": 359,
+      "n_segments": 1,
+      "segment_breaks": [
+        "start"
+      ],
+      "median_interval_s": 60.0001654624939,
+      "max_interval_s": 119.98915791511536,
+      "n_holes": 1,
+      "valid_fraction": {
+        "min": 1.0,
+        "mean": 1.0
+      },
+      "n_scans_with_qc_notes": 0,
+      "n_duplicates_dropped": 0,
+      "calibration_checks": 24,
+      "calibration_max_abs_diff_K": 0.030706273653208882,
+      "n_windows": 68,
+      "n_patches": 272,
+      "n_windows_without_patch": 0,
+      "n_ctx_before": 66,
+      "n_ctx_after": 65,
+      "n_ctx_both": 63,
+      "n_windows_with_skipped_scans": 0,
+      "window_start_outcomes": {
+        "accepted": 339,
+        "segment_end": 10,
+        "missing_minute_scan": 10,
+        "interval_out_of_tolerance": 0,
+        "endpoint_gap": 0,
+        "hidden_time_deviation": 0
+      }
+    },
+    {
+      "event_id": "E03",
+      "name": "Mayfield, Kentucky tornado outbreak",
+      "type": "tornado_outbreak",
+      "split": "train",
+      "satellite": "goes16",
+      "sector": "M1",
+      "window_start_utc": "2021-12-11T01:00:00+00:00",
+      "window_end_utc": "2021-12-11T07:00:00+00:00",
+      "n_scans_downloaded": 360,
+      "n_scans_processed": 360,
+      "n_segments": 1,
+      "segment_breaks": [
+        "start"
+      ],
+      "median_interval_s": 60.00031805038452,
+      "max_interval_s": 60.085607051849365,
+      "n_holes": 0,
+      "valid_fraction": {
+        "min": 0.997252,
+        "mean": 0.9999885222222221
+      },
+      "n_scans_with_qc_notes": 0,
+      "n_duplicates_dropped": 0,
+      "calibration_checks": 24,
+      "calibration_max_abs_diff_K": 0.0306853247346055,
+      "n_windows": 70,
+      "n_patches": 280,
+      "n_windows_without_patch": 0,
+      "n_ctx_before": 68,
+      "n_ctx_after": 68,
+      "n_ctx_both": 66,
+      "n_windows_with_skipped_scans": 0,
+      "window_start_outcomes": {
+        "accepted": 350,
+        "segment_end": 10,
+        "missing_minute_scan": 0,
+        "interval_out_of_tolerance": 0,
+        "endpoint_gap": 0,
+        "hidden_time_deviation": 0
+      }
+    },
+    {
+      "event_id": "E04",
+      "name": "Northern Plains derecho (South Dakota, Minnesota)",
+      "type": "derecho",
+      "split": "test",
+      "satellite": "goes16",
+      "sector": "M2",
+      "window_start_utc": "2022-05-12T20:00:00+00:00",
+      "window_end_utc": "2022-05-13T02:00:00+00:00",
+      "n_scans_downloaded": 360,
+      "n_scans_processed": 360,
+      "n_segments": 1,
+      "segment_breaks": [
+        "start"
+      ],
+      "median_interval_s": 60.00157308578491,
+      "max_interval_s": 60.09382510185242,
+      "n_holes": 0,
+      "valid_fraction": {
+        "min": 1.0,
+        "mean": 1.0
+      },
+      "n_scans_with_qc_notes": 0,
+      "n_duplicates_dropped": 0,
+      "calibration_checks": 24,
+      "calibration_max_abs_diff_K": 0.030706273653208882,
+      "n_windows": 70,
+      "n_patches": 280,
+      "n_windows_without_patch": 0,
+      "n_ctx_before": 68,
+      "n_ctx_after": 68,
+      "n_ctx_both": 66,
+      "n_windows_with_skipped_scans": 0,
+      "window_start_outcomes": {
+        "accepted": 350,
+        "segment_end": 10,
+        "missing_minute_scan": 0,
+        "interval_out_of_tolerance": 0,
+        "endpoint_gap": 0,
+        "hidden_time_deviation": 0
+      }
+    },
+    {
+      "event_id": "E05",
+      "name": "Hurricane Ian, southwest Florida landfall",
+      "type": "hurricane",
+      "split": "train",
+      "satellite": "goes16",
+      "sector": "M1",
+      "window_start_utc": "2022-09-28T06:00:00+00:00",
+      "window_end_utc": "2022-09-28T12:00:00+00:00",
+      "n_scans_downloaded": 720,
+      "n_scans_processed": 720,
+      "n_segments": 1,
+      "segment_breaks": [
+        "start"
+      ],
+      "median_interval_s": 30.000993013381958,
+      "max_interval_s": 32.88727283477783,
+      "n_holes": 0,
+      "valid_fraction": {
+        "min": 1.0,
+        "mean": 1.0
+      },
+      "n_scans_with_qc_notes": 0,
+      "n_duplicates_dropped": 0,
+      "calibration_checks": 48,
+      "calibration_max_abs_diff_K": 0.030706273653208882,
+      "n_windows": 70,
+      "n_patches": 280,
+      "n_windows_without_patch": 0,
+      "n_ctx_before": 68,
+      "n_ctx_after": 68,
+      "n_ctx_both": 66,
+      "n_windows_with_skipped_scans": 70,
+      "window_start_outcomes": {
+        "accepted": 700,
+        "segment_end": 20,
+        "missing_minute_scan": 0,
+        "interval_out_of_tolerance": 0,
+        "endpoint_gap": 0,
+        "hidden_time_deviation": 0
+      }
+    },
+    {
+      "event_id": "E06",
+      "name": "Rolling Fork, Mississippi supercell",
+      "type": "tornado_outbreak",
+      "split": "validation",
+      "satellite": "goes16",
+      "sector": "M1",
+      "window_start_utc": "2023-03-25T01:00:00+00:00",
+      "window_end_utc": "2023-03-25T07:00:00+00:00",
+      "n_scans_downloaded": 360,
+      "n_scans_processed": 360,
+      "n_segments": 1,
+      "segment_breaks": [
+        "start"
+      ],
+      "median_interval_s": 60.00289583206177,
+      "max_interval_s": 63.07915115356445,
+      "n_holes": 0,
+      "valid_fraction": {
+        "min": 1.0,
+        "mean": 1.0
+      },
+      "n_scans_with_qc_notes": 0,
+      "n_duplicates_dropped": 0,
+      "calibration_checks": 24,
+      "calibration_max_abs_diff_K": 0.0306853247346055,
+      "n_windows": 70,
+      "n_patches": 280,
+      "n_windows_without_patch": 0,
+      "n_ctx_before": 68,
+      "n_ctx_after": 68,
+      "n_ctx_both": 66,
+      "n_windows_with_skipped_scans": 0,
+      "window_start_outcomes": {
+        "accepted": 350,
+        "segment_end": 10,
+        "missing_minute_scan": 0,
+        "interval_out_of_tolerance": 0,
+        "endpoint_gap": 0,
+        "hidden_time_deviation": 0
+      }
+    },
+    {
+      "event_id": "E07",
+      "name": "Nebraska-Iowa tornado outbreak",
+      "type": "tornado_outbreak",
+      "split": "train",
+      "satellite": "goes16",
+      "sector": "M1",
+      "window_start_utc": "2024-04-26T19:00:00+00:00",
+      "window_end_utc": "2024-04-27T01:00:00+00:00",
+      "n_scans_downloaded": 360,
+      "n_scans_processed": 360,
+      "n_segments": 1,
+      "segment_breaks": [
+        "start"
+      ],
+      "median_interval_s": 59.99865508079529,
+      "max_interval_s": 62.94184708595276,
+      "n_holes": 0,
+      "valid_fraction": {
+        "min": 1.0,
+        "mean": 1.0
+      },
+      "n_scans_with_qc_notes": 0,
+      "n_duplicates_dropped": 0,
+      "calibration_checks": 24,
+      "calibration_max_abs_diff_K": 0.030706273653208882,
+      "n_windows": 70,
+      "n_patches": 280,
+      "n_windows_without_patch": 0,
+      "n_ctx_before": 68,
+      "n_ctx_after": 68,
+      "n_ctx_both": 66,
+      "n_windows_with_skipped_scans": 0,
+      "window_start_outcomes": {
+        "accepted": 350,
+        "segment_end": 10,
+        "missing_minute_scan": 0,
+        "interval_out_of_tolerance": 0,
+        "endpoint_gap": 0,
+        "hidden_time_deviation": 0
+      }
+    },
+    {
+      "event_id": "E08",
+      "name": "Hurricane Helene, Florida Big Bend landfall",
+      "type": "hurricane",
+      "split": "validation",
+      "satellite": "goes16",
+      "sector": "M1",
+      "window_start_utc": "2024-09-26T18:00:00+00:00",
+      "window_end_utc": "2024-09-27T00:00:00+00:00",
+      "n_scans_downloaded": 360,
+      "n_scans_processed": 360,
+      "n_segments": 1,
+      "segment_breaks": [
+        "start"
+      ],
+      "median_interval_s": 60.00079798698425,
+      "max_interval_s": 62.97791314125061,
+      "n_holes": 0,
+      "valid_fraction": {
+        "min": 1.0,
+        "mean": 1.0
+      },
+      "n_scans_with_qc_notes": 0,
+      "n_duplicates_dropped": 0,
+      "calibration_checks": 24,
+      "calibration_max_abs_diff_K": 0.030706273653208882,
+      "n_windows": 70,
+      "n_patches": 280,
+      "n_windows_without_patch": 0,
+      "n_ctx_before": 68,
+      "n_ctx_after": 68,
+      "n_ctx_both": 66,
+      "n_windows_with_skipped_scans": 0,
+      "window_start_outcomes": {
+        "accepted": 350,
+        "segment_end": 10,
+        "missing_minute_scan": 0,
+        "interval_out_of_tolerance": 0,
+        "endpoint_gap": 0,
+        "hidden_time_deviation": 0
+      }
+    },
+    {
+      "event_id": "E09",
+      "name": "Hurricane Milton, Gulf intensification",
+      "type": "hurricane",
+      "split": "test",
+      "satellite": "goes16",
+      "sector": "M2",
+      "window_start_utc": "2024-10-07T14:00:00+00:00",
+      "window_end_utc": "2024-10-07T20:00:00+00:00",
+      "n_scans_downloaded": 354,
+      "n_scans_processed": 354,
+      "n_segments": 2,
+      "segment_breaks": [
+        "start",
+        "gap"
+      ],
+      "median_interval_s": 60.00109100341797,
+      "max_interval_s": 419.9357490539551,
+      "n_holes": 0,
+      "valid_fraction": {
+        "min": 1.0,
+        "mean": 1.0
+      },
+      "n_scans_with_qc_notes": 0,
+      "n_duplicates_dropped": 0,
+      "calibration_checks": 24,
+      "calibration_max_abs_diff_K": 0.030706273653208882,
+      "n_windows": 67,
+      "n_patches": 268,
+      "n_windows_without_patch": 0,
+      "n_ctx_before": 63,
+      "n_ctx_after": 63,
+      "n_ctx_both": 59,
+      "n_windows_with_skipped_scans": 0,
+      "window_start_outcomes": {
+        "accepted": 334,
+        "segment_end": 20,
+        "missing_minute_scan": 0,
+        "interval_out_of_tolerance": 0,
+        "endpoint_gap": 0,
+        "hidden_time_deviation": 0
+      }
+    },
+    {
+      "event_id": "G01",
+      "name": "GOES-19 candidate, SPC tornado rank 1 (2026-04-17)",
+      "type": "tornado_outbreak",
+      "split": "test",
+      "satellite": "goes19",
+      "sector": "M2",
+      "window_start_utc": "2026-04-17T20:00:00+00:00",
+      "window_end_utc": "2026-04-18T02:00:00+00:00",
+      "n_scans_downloaded": 360,
+      "n_scans_processed": 360,
+      "n_segments": 1,
+      "segment_breaks": [
+        "start"
+      ],
+      "median_interval_s": 60.00146985054016,
+      "max_interval_s": 60.15833806991577,
+      "n_holes": 0,
+      "valid_fraction": {
+        "min": 1.0,
+        "mean": 1.0
+      },
+      "n_scans_with_qc_notes": 0,
+      "n_duplicates_dropped": 0,
+      "calibration_checks": 24,
+      "calibration_max_abs_diff_K": 0.03074226015144177,
+      "n_windows": 70,
+      "n_patches": 280,
+      "n_windows_without_patch": 0,
+      "n_ctx_before": 68,
+      "n_ctx_after": 68,
+      "n_ctx_both": 66,
+      "n_windows_with_skipped_scans": 0,
+      "window_start_outcomes": {
+        "accepted": 350,
+        "segment_end": 10,
+        "missing_minute_scan": 0,
+        "interval_out_of_tolerance": 0,
+        "endpoint_gap": 0,
+        "hidden_time_deviation": 0
+      }
+    }
+  ],
+  "splits": {
+    "train": {
+      "n_events": 5,
+      "events": [
+        "E01",
+        "E02",
+        "E03",
+        "E05",
+        "E07"
+      ],
+      "satellites": [
+        "goes16"
+      ],
+      "n_scans": 2159,
+      "n_windows": 348,
+      "n_patches": 1392,
+      "n_windows_without_patch": 0,
+      "n_ctx_before": 338,
+      "n_ctx_after": 337,
+      "n_ctx_both": 327
+    },
+    "validation": {
+      "n_events": 2,
+      "events": [
+        "E06",
+        "E08"
+      ],
+      "satellites": [
+        "goes16"
+      ],
+      "n_scans": 720,
+      "n_windows": 140,
+      "n_patches": 560,
+      "n_windows_without_patch": 0,
+      "n_ctx_before": 136,
+      "n_ctx_after": 136,
+      "n_ctx_both": 132
+    },
+    "test": {
+      "n_events": 4,
+      "events": [
+        "B05",
+        "E04",
+        "E09",
+        "G01"
+      ],
+      "satellites": [
+        "goes16",
+        "goes19"
+      ],
+      "n_scans": 1434,
+      "n_windows": 275,
+      "n_patches": 1100,
+      "n_windows_without_patch": 0,
+      "n_ctx_before": 263,
+      "n_ctx_after": 263,
+      "n_ctx_both": 251
+    }
+  },
+  "totals": {
+    "n_events": 11,
+    "n_scans": 4313,
+    "n_windows": 763,
+    "n_patches": 3052
+  },
+  "bt_distribution": {
+    "train": {
+      "n_pixels": 443998649,
+      "mean_K": 260.9307254450041,
+      "std_K": 29.988306730975143,
+      "min_K": 182.9705047607422,
+      "max_K": 309.6302490234375,
+      "fraction_below_180K": 0.0,
+      "fraction_above_320K": 0.0,
+      "p01_K": 199.7834654711774,
+      "p05_K": 211.18016746464733,
+      "p25_K": 232.93462977993053,
+      "p50_K": 268.78405029827024,
+      "p75_K": 288.7511694857876,
+      "p95_K": 296.53232877510936,
+      "p99_K": 298.44827523285284,
+      "fraction_below_220K": 0.13502485679860707,
+      "fraction_below_200K": 0.010620998533714007
+    },
+    "validation": {
+      "n_pixels": 178000000,
+      "mean_K": 262.8091317085541,
+      "std_K": 30.71739176739159,
+      "min_K": 184.18023681640625,
+      "max_K": 306.095458984375,
+      "fraction_below_180K": 0.0,
+      "fraction_above_320K": 0.0,
+      "p01_K": 198.8300928260945,
+      "p05_K": 210.71668852277912,
+      "p25_K": 232.47703845000115,
+      "p50_K": 275.2092918801977,
+      "p75_K": 289.60214324801666,
+      "p95_K": 296.70306860494804,
+      "p99_K": 298.0299346044501,
+      "fraction_below_220K": 0.12907352247191012,
+      "fraction_below_200K": 0.012979910112359551
+    },
+    "test": {
+      "n_pixels": 352750000,
+      "mean_K": 260.0727412738021,
+      "std_K": 29.79308068230145,
+      "min_K": 183.37872314453125,
+      "max_K": 311.5102233886719,
+      "fraction_below_180K": 0.0,
+      "fraction_above_320K": 0.0,
+      "p01_K": 200.92409054387278,
+      "p05_K": 211.39330965740004,
+      "p25_K": 232.15153165921382,
+      "p50_K": 267.03488919338656,
+      "p75_K": 286.33906816556095,
+      "p95_K": 298.43585986572094,
+      "p99_K": 302.63242447148144,
+      "fraction_below_220K": 0.15123366123316798,
+      "fraction_below_200K": 0.009048490432317506
+    }
+  },
+  "missing_data": {
+    "B05": {
+      "expected_scans_at_observed_cadence": 360,
+      "scans": 360,
+      "missing_scans": 0,
+      "pixel_dqf_fractions": {
+        "good": 1.0
+      },
+      "invalid_pixel_fraction": 0.0
+    },
+    "E01": {
+      "expected_scans_at_observed_cadence": 360,
+      "scans": 360,
+      "missing_scans": 0,
+      "pixel_dqf_fractions": {
+        "conditionally_usable": 3.5222222222222223e-06,
+        "good": 0.9999964666666666,
+        "out_of_range": 1.1111111111111112e-08
+      },
+      "invalid_pixel_fraction": 3.533333333360922e-06
+    },
+    "E02": {
+      "expected_scans_at_observed_cadence": 360,
+      "scans": 359,
+      "missing_scans": 1,
+      "pixel_dqf_fractions": {
+        "good": 1.0
+      },
+      "invalid_pixel_fraction": 0.0
+    },
+    "E03": {
+      "expected_scans_at_observed_cadence": 360,
+      "scans": 360,
+      "missing_scans": 0,
+      "pixel_dqf_fractions": {
+        "conditionally_usable": 1.1455555555555555e-05,
+        "good": 0.9999885222222222,
+        "out_of_range": 2.2222222222222224e-08
+      },
+      "invalid_pixel_fraction": 1.1477777777768594e-05
+    },
+    "E04": {
+      "expected_scans_at_observed_cadence": 360,
+      "scans": 360,
+      "missing_scans": 0,
+      "pixel_dqf_fractions": {
+        "good": 1.0
+      },
+      "invalid_pixel_fraction": 0.0
+    },
+    "E05": {
+      "expected_scans_at_observed_cadence": 720,
+      "scans": 720,
+      "missing_scans": 0,
+      "pixel_dqf_fractions": {
+        "good": 1.0
+      },
+      "invalid_pixel_fraction": 0.0
+    },
+    "E06": {
+      "expected_scans_at_observed_cadence": 360,
+      "scans": 360,
+      "missing_scans": 0,
+      "pixel_dqf_fractions": {
+        "good": 1.0
+      },
+      "invalid_pixel_fraction": 0.0
+    },
+    "E07": {
+      "expected_scans_at_observed_cadence": 360,
+      "scans": 360,
+      "missing_scans": 0,
+      "pixel_dqf_fractions": {
+        "good": 1.0
+      },
+      "invalid_pixel_fraction": 0.0
+    },
+    "E08": {
+      "expected_scans_at_observed_cadence": 360,
+      "scans": 360,
+      "missing_scans": 0,
+      "pixel_dqf_fractions": {
+        "good": 1.0
+      },
+      "invalid_pixel_fraction": 0.0
+    },
+    "E09": {
+      "expected_scans_at_observed_cadence": 360,
+      "scans": 354,
+      "missing_scans": 6,
+      "pixel_dqf_fractions": {
+        "good": 1.0
+      },
+      "invalid_pixel_fraction": 0.0
+    },
+    "G01": {
+      "expected_scans_at_observed_cadence": 360,
+      "scans": 360,
+      "missing_scans": 0,
+      "pixel_dqf_fractions": {
+        "good": 1.0
+      },
+      "invalid_pixel_fraction": 0.0
+    }
+  },
+  "window_start_outcomes": {
+    "accepted": 4163,
+    "segment_end": 140,
+    "missing_minute_scan": 10,
+    "interval_out_of_tolerance": 0,
+    "endpoint_gap": 0,
+    "hidden_time_deviation": 0
+  },
+  "storage": {
+    "raw_bytes_by_purpose": {
+      "calibration_reference": 103193246,
+      "coverage": 60559396,
+      "dataset": 1653565351
+    },
+    "processed_segments_bytes": 2518143592,
+    "processed_frames": 4313,
+    "bytes_per_processed_frame": 583849.6619522374,
+    "uncompressed_bytes_per_frame": 1250000,
+    "dataset_index_bytes": 818968,
+    "materialised_patches_uncompressed_bytes": 8800698368
+  },
+  "normalization": {
+    "method": "fixed_affine",
+    "offset_K": 180.0,
+    "scale_K": 140.0,
+    "fitted_on": [],
+    "formula": "x = (T - offset_K) / scale_K"
+  },
+  "zscore_reference_train_only": {
+    "method": "zscore",
+    "offset_K": 260.9307254450041,
+    "scale_K": 29.988306730975143,
+    "fitted_on": [
+      "E01",
+      "E02",
+      "E03",
+      "E05",
+      "E07"
+    ],
+    "formula": "x = (T - offset_K) / scale_K"
+  },
+  "validation": {
+    "passed": true,
+    "summary": {
+      "n_windows": 763,
+      "n_patches": 3052,
+      "context_before_available_fraction": 0.9659239842726082,
+      "context_after_available_fraction": 0.9646133682830931,
+      "ctx_before_offset_s": {
+        "n": 737,
+        "min": -600.234,
+        "mean": -600.0001750339212,
+        "max": -599.801,
+        "std": 0.034112838947189444
+      },
+      "ctx_after_offset_s": {
+        "n": 736,
+        "min": 1199.747,
+        "mean": 1200.00090625,
+        "max": 1200.277,
+        "std": 0.034891145383249875
+      },
+      "ctx_before_offset_gap_units": {
+        "n": 737,
+        "min": -1.000708,
+        "mean": -0.9999990203527815,
+        "max": -0.999518,
+        "std": 9.719007866226432e-05
+      },
+      "ctx_after_offset_gap_units": {
+        "n": 736,
+        "min": 1.999293,
+        "mean": 2.0000009782608696,
+        "max": 2.000483,
+        "std": 9.725607483662436e-05
+      },
+      "endpoint_span_s": {
+        "n": 763,
+        "min": 599.801,
+        "mean": 600.0002437745741,
+        "max": 600.234,
+        "std": 0.03379683843561107
+      },
+      "max_t_deviation": {
+        "n": 763,
+        "min": 2.7e-05,
+        "mean": 0.003125505897771953,
+        "max": 0.005163,
+        "std": 0.0022779267144230923
+      },
+      "normalization_round_trip_max_error_K": 3.0517578125e-05,
+      "calibration_max_abs_diff_K": 0.03074226015144177,
+      "calibration_n_scans_compared": 288
+    },
+    "checks": [
+      {
+        "name": "segment_projection_and_grid",
+        "passed": true,
+        "n_checked": 13,
+        "n_failures": 0
+      },
+      {
+        "name": "raw_file_grid_reconfirmed",
+        "passed": true,
+        "n_checked": 39,
+        "n_failures": 0
+      },
+      {
+        "name": "core_timing",
+        "passed": true,
+        "n_checked": 763,
+        "n_failures": 0
+      },
+      {
+        "name": "t_fractions_recomputed",
+        "passed": true,
+        "n_checked": 763,
+        "n_failures": 0
+      },
+      {
+        "name": "context_frames",
+        "passed": true,
+        "n_checked": 1473,
+        "n_failures": 0
+      },
+      {
+        "name": "context_absence_genuine",
+        "passed": true,
+        "n_checked": 53,
+        "n_failures": 0
+      },
+      {
+        "name": "patch_bounds_and_validity",
+        "passed": true,
+        "n_checked": 3052,
+        "n_failures": 0
+      },
+      {
+        "name": "bt_physical_range",
+        "passed": true,
+        "n_checked": 3052,
+        "n_failures": 0
+      },
+      {
+        "name": "split_consistency",
+        "passed": true,
+        "n_checked": 763,
+        "n_failures": 0
+      },
+      {
+        "name": "leakage",
+        "passed": true,
+        "n_checked": 763,
+        "n_failures": 0
+      },
+      {
+        "name": "source_content_disjoint",
+        "passed": true,
+        "n_checked": 3900,
+        "n_failures": 0
+      },
+      {
+        "name": "train_only_statistics",
+        "passed": true,
+        "n_checked": 443998649,
+        "n_failures": 0
+      },
+      {
+        "name": "normalization_round_trip",
+        "passed": true,
+        "n_checked": 100001,
+        "n_failures": 0
+      },
+      {
+        "name": "calibration_reports",
+        "passed": true,
+        "n_checked": 288,
+        "n_failures": 0
+      }
+    ]
+  }
+}

@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "slow-motion-storms"
-version = "0.6.0"
-description = "Data pipeline for temporal interpolation of GOES ABI Band 13 infrared imagery (Phases 1-4: data milestone)."
+version = "0.7.0"
+description = "Data pipeline, metrics and baselines for temporal interpolation of GOES ABI Band 13 infrared imagery."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -21,6 +21,14 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
+]
+eval = [                 # Phase 5: metrics.py, baselines.py, evaluate.py
+    "scipy>=1.11",
+    "opencv-python>=4.8",
+]
+train = [                # Phase 5: torch_data.py, rife.py
+    "torch>=2.1",
+    "torchvision>=0.16",
 ]
 
 [project.scripts]

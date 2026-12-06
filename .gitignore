@@ -1,0 +1,7 @@
+Practical-RIFE/
+.venv/
+__pycache__/
+.DS_Store
+*.nc
+dataset_prep/data/raw/
+dataset_prep/data/processed/

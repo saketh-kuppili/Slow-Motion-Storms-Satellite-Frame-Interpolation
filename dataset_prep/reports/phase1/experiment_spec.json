@@ -1,0 +1,366 @@
+{
+  "research": {
+    "research_question": "Can modern frame-interpolation networks, adapted and fine-tuned for single-channel infrared satellite imagery, reconstruct the nine real 1-minute GOES ABI Band 13 frames between two observations 10 minutes apart? And can a storm-aware correction network that learns temperature change improve the reconstruction of rapidly evolving storm regions?\n",
+    "hypotheses": [
+      {
+        "id": "H1",
+        "statement": "Fine-tuned interpolation networks reconstruct hidden frames with lower brightness-temperature error than linear blending and optical-flow warping."
+      },
+      {
+        "id": "H2",
+        "statement": "Brightness-temperature change along cloud paths is curved in time during deep convection, so four observations (I_-1, I_0, I_1, I_2) predict hidden frames better than two."
+      },
+      {
+        "id": "H3",
+        "statement": "A storm-aware correction of the base interpolator reduces error in rapidly changing regions without degrading the rest of the image."
+      }
+    ],
+    "task": {
+      "input": "two Band 13 observations I_0 and I_1 about 10 minutes apart, optionally context frames I_-1 and I_2",
+      "target": "the nine real intermediate observations, at normalised times t_k computed from actual scan times",
+      "units": "kelvin (brightness temperature)"
+    },
+    "endpoints": {
+      "primary": "rapid-change MAE (K) at the 10-minute gap",
+      "secondary": [
+        "overall BT MAE (K)",
+        "temporal-difference error (K/min)",
+        "overshooting-top F1",
+        "cold-region IoU (220 K)",
+        "PSNR",
+        "SSIM"
+      ]
+    },
+    "data_milestone_deliverables": [
+      "verified storm events with derived windows and positions",
+      "manifest of every downloaded file with SHA-256",
+      "calibrated brightness temperatures validated against NOAA CMIP",
+      "spatially aligned segments with quality masks",
+      "windows of 11 real frames (+ real context frames where available) with actual timestamps",
+      "256 x 256 patch index, event-level splits, reversible normalisation",
+      "an independent validation report"
+    ],
+    "non_goals": [
+      "operational forecasting or real-time ingestion",
+      "reprojection or resampling of the native ABI grid",
+      "filling missing ground-truth observations"
+    ]
+  },
+  "dataset": {
+    "name": "sms-goes-abi-c13",
+    "processing_version": "1.0.0"
+  },
+  "instrument": {
+    "product": "ABI-L1b-RadM",
+    "reference_product": "ABI-L2-CMIPM",
+    "bands": [
+      13
+    ],
+    "sectors": [
+      "M1",
+      "M2"
+    ],
+    "nominal_cadence_s": 60,
+    "orbital_slot": "GOES-East"
+  },
+  "windows": {
+    "gaps": [
+      {
+        "gap_min": 10,
+        "steps": 10,
+        "core_frames": 11,
+        "hidden_frames": 9,
+        "nominal_t": [
+          0.0,
+          0.1,
+          0.2,
+          0.3,
+          0.4,
+          0.5,
+          0.6,
+          0.7,
+          0.8,
+          0.9,
+          1.0
+        ]
+      }
+    ],
+    "context_offset_gaps": [
+      -1,
+      2
+    ],
+    "context_nominal_offsets_min": {
+      "10": [
+        -10,
+        20
+      ]
+    },
+    "stride_min": 5,
+    "tolerances": {
+      "cadence_s": 15,
+      "endpoint_gap_s": 20,
+      "hidden_t": 0.02,
+      "context_s": 15
+    }
+  },
+  "patches": {
+    "size_px": 256,
+    "per_window": 4,
+    "min_core_valid_fraction": 1.0
+  },
+  "normalization": {
+    "method": "fixed_affine",
+    "formula": "x = (T - offset_K) / scale_K",
+    "inverse": "T = offset_K + scale_K * x",
+    "offset_K": 180.0,
+    "scale_K": 140.0,
+    "maps_K_to_unit_interval": [
+      180.0,
+      320.0
+    ],
+    "clipping": "none"
+  },
+  "quality": {
+    "usable_dqf": [
+      0
+    ],
+    "calibration_tolerance_K": 0.05
+  },
+  "events": [
+    {
+      "id": "E01",
+      "name": "Midwest derecho (Iowa, Illinois)",
+      "type": "derecho",
+      "satellite": "goes16",
+      "track_source": "spc",
+      "date": "2020-08-10",
+      "split": "train"
+    },
+    {
+      "id": "E02",
+      "name": "Hurricane Ida, Louisiana landfall",
+      "type": "hurricane",
+      "satellite": "goes16",
+      "track_source": "hurdat2",
+      "date": "2021-08-29",
+      "split": "train"
+    },
+    {
+      "id": "E03",
+      "name": "Mayfield, Kentucky tornado outbreak",
+      "type": "tornado_outbreak",
+      "satellite": "goes16",
+      "track_source": "spc",
+      "date": "2021-12-10",
+      "split": "train"
+    },
+    {
+      "id": "E04",
+      "name": "Northern Plains derecho (South Dakota, Minnesota)",
+      "type": "derecho",
+      "satellite": "goes16",
+      "track_source": "spc",
+      "date": "2022-05-12",
+      "split": "test"
+    },
+    {
+      "id": "E05",
+      "name": "Hurricane Ian, southwest Florida landfall",
+      "type": "hurricane",
+      "satellite": "goes16",
+      "track_source": "hurdat2",
+      "date": "2022-09-28",
+      "split": "train"
+    },
+    {
+      "id": "E06",
+      "name": "Rolling Fork, Mississippi supercell",
+      "type": "tornado_outbreak",
+      "satellite": "goes16",
+      "track_source": "spc",
+      "date": "2023-03-24",
+      "split": "validation"
+    },
+    {
+      "id": "E07",
+      "name": "Nebraska-Iowa tornado outbreak",
+      "type": "tornado_outbreak",
+      "satellite": "goes16",
+      "track_source": "spc",
+      "date": "2024-04-26",
+      "split": "train"
+    },
+    {
+      "id": "E08",
+      "name": "Hurricane Helene, Florida Big Bend landfall",
+      "type": "hurricane",
+      "satellite": "goes16",
+      "track_source": "hurdat2",
+      "date": "2024-09-26",
+      "split": "validation"
+    },
+    {
+      "id": "E09",
+      "name": "Hurricane Milton, Gulf intensification",
+      "type": "hurricane",
+      "satellite": "goes16",
+      "track_source": "hurdat2",
+      "date": "2024-10-07",
+      "split": "test"
+    },
+    {
+      "id": "E10",
+      "name": "Midwest-Kentucky tornado outbreak",
+      "type": "tornado_outbreak",
+      "satellite": "goes19",
+      "track_source": "spc",
+      "date": "2025-05-16",
+      "split": "unassigned"
+    },
+    {
+      "id": "B01",
+      "name": "Hurricane Laura, Louisiana landfall",
+      "type": "hurricane",
+      "satellite": "goes16",
+      "track_source": "hurdat2",
+      "date": "2020-08-26",
+      "split": "backup"
+    },
+    {
+      "id": "B02",
+      "name": "Hurricane Idalia, Florida Big Bend landfall",
+      "type": "hurricane",
+      "satellite": "goes16",
+      "track_source": "hurdat2",
+      "date": "2023-08-29",
+      "split": "backup"
+    },
+    {
+      "id": "B03",
+      "name": "Hurricane Beryl, Texas landfall",
+      "type": "hurricane",
+      "satellite": "goes16",
+      "track_source": "hurdat2",
+      "date": "2024-07-07",
+      "split": "backup"
+    },
+    {
+      "id": "B04",
+      "name": "Greenfield, Iowa tornado",
+      "type": "tornado_outbreak",
+      "satellite": "goes16",
+      "track_source": "spc",
+      "date": "2024-05-21",
+      "split": "backup"
+    },
+    {
+      "id": "B05",
+      "name": "March 2025 central US outbreak",
+      "type": "tornado_outbreak",
+      "satellite": "goes16",
+      "track_source": "spc",
+      "date": "2025-03-14",
+      "split": "test"
+    },
+    {
+      "id": "B06",
+      "name": "2025-05-30 sample day",
+      "type": "tornado_outbreak",
+      "satellite": "goes19",
+      "track_source": "spc",
+      "date": "2025-05-30",
+      "split": "backup"
+    },
+    {
+      "id": "G01",
+      "name": "GOES-19 candidate, SPC tornado rank 1 (2026-04-17)",
+      "type": "tornado_outbreak",
+      "satellite": "goes19",
+      "track_source": "spc",
+      "date": "2026-04-17",
+      "split": "test"
+    },
+    {
+      "id": "G02",
+      "name": "GOES-19 candidate, SPC tornado rank 2 (2026-06-21)",
+      "type": "tornado_outbreak",
+      "satellite": "goes19",
+      "track_source": "spc",
+      "date": "2026-06-21",
+      "split": "backup"
+    },
+    {
+      "id": "G03",
+      "name": "GOES-19 candidate, SPC tornado rank 3 (2026-06-11)",
+      "type": "tornado_outbreak",
+      "satellite": "goes19",
+      "track_source": "spc",
+      "date": "2026-06-11",
+      "split": "backup"
+    },
+    {
+      "id": "G04",
+      "name": "GOES-19 candidate, SPC tornado rank 4 (2026-03-15)",
+      "type": "tornado_outbreak",
+      "satellite": "goes19",
+      "track_source": "spc",
+      "date": "2026-03-15",
+      "split": "backup"
+    },
+    {
+      "id": "G05",
+      "name": "GOES-19 candidate, SPC tornado rank 5 (2025-05-18)",
+      "type": "tornado_outbreak",
+      "satellite": "goes19",
+      "track_source": "spc",
+      "date": "2025-05-18",
+      "split": "backup"
+    },
+    {
+      "id": "G06",
+      "name": "GOES-19 candidate, SPC tornado rank 6 (2026-03-11)",
+      "type": "tornado_outbreak",
+      "satellite": "goes19",
+      "track_source": "spc",
+      "date": "2026-03-11",
+      "split": "backup"
+    },
+    {
+      "id": "G07",
+      "name": "GOES-19 candidate, SPC tornado rank 8 (2026-06-17)",
+      "type": "tornado_outbreak",
+      "satellite": "goes19",
+      "track_source": "spc",
+      "date": "2026-06-17",
+      "split": "backup"
+    },
+    {
+      "id": "G08",
+      "name": "GOES-19 candidate, SPC tornado rank 9 (2026-07-21)",
+      "type": "tornado_outbreak",
+      "satellite": "goes19",
+      "track_source": "spc",
+      "date": "2026-07-21",
+      "split": "backup"
+    }
+  ],
+  "splits": {
+    "train": [
+      "E01",
+      "E02",
+      "E03",
+      "E05",
+      "E07"
+    ],
+    "validation": [
+      "E06",
+      "E08"
+    ],
+    "test": [
+      "E04",
+      "E09",
+      "B05",
+      "G01"
+    ]
+  }
+}
