@@ -6,3 +6,11 @@ __pycache__/
 dataset_prep/data/raw/
 dataset_prep/data/processed/
 dataset_prep/runs/
+
+dataset_prep/runs/
+Practical-RIFE/
+.venv/
+__pycache__/
+*.nc
+dataset_prep/data/raw/
+dataset_prep/data/processed/

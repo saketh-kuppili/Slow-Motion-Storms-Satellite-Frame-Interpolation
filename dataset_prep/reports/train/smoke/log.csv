@@ -1,0 +1,2 @@
+epoch,train_loss,rapid_mae,mae,psnr,ssim,min_err,p01_err,cold_area_ratio,edge_ratio,f1,curve_err,peak_cool_err
+1,0.00448454,1.76834,0.607438,41.9698,0.982602,0.846143,0.0752015,1.00175,0.915896,0.594595,1.34008,1.28585

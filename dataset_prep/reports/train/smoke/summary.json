@@ -1,0 +1,23 @@
+{
+  "run": "smoke",
+  "best_epoch": 1,
+  "best_rapid_mae": 1.7683408035475434,
+  "args": {
+    "run": "smoke",
+    "model": "rife",
+    "base": "rife",
+    "base_ckpt": null,
+    "loss": "cold",
+    "rife_dir": "F:\\Downloads\\Slow-Motion-Storms-Satellite-Frame-Interpolation\\Practical-RIFE",
+    "epochs": 20,
+    "batch_size": 8,
+    "lr": null,
+    "workers": 4,
+    "eval_every": 2,
+    "eval_limit": null,
+    "skip_initial_eval": false,
+    "device": "cuda",
+    "seed": 0,
+    "dry_run": true
+  }
+}
