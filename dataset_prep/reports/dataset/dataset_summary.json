@@ -1,8 +1,8 @@
 {
   "dataset": "sms-goes-abi-c13",
   "processing_version": "1.0.0",
-  "software_version": "0.6.0",
-  "created_utc": "2026-12-06T04:02:50+00:00",
+  "software_version": "0.7.0",
+  "created_utc": "2026-12-06T21:11:26+00:00",
   "band": 13,
   "units": "K",
   "storage": "brightness temperature in per-segment NetCDF-4 files; this index references them",

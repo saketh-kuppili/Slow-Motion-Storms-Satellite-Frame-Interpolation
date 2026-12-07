@@ -3,6 +3,7 @@
     python -m sms.evaluate run --method blend --split validation
     python -m sms.evaluate run --method flow  --split validation
     python -m sms.evaluate run --method rife  --split validation --rife-dir ../Practical-RIFE --device mps
+    python -m sms.evaluate run --method ckpt  --checkpoint runs/ft_cold/best.pt   # a trained model
     python -m sms.evaluate table --split validation          # compare every method run so far
 
 A method is any function predict(I0_K, I1_K, t) -> (len(t), H, W) kelvin, so a training script can score a
@@ -48,7 +49,7 @@ TABLE_COLUMNS = [  # (summary key, header, format)
 
 
 # ---------------------------------------------------------------- methods
-def get_method(name: str, rife_dir: str | None = None, device: str | None = None):
+def get_method(name: str, rife_dir: str | None = None, device: str | None = None, checkpoint: str | None = None):
     from . import baselines
 
     if name == "blend":
@@ -62,7 +63,14 @@ def get_method(name: str, rife_dir: str | None = None, device: str | None = None
             raise SystemExit("--rife-dir is required for the rife method (see sms/rife.py)")
         model = load_rife(rife_dir, device)
         return lambda I0, I1, t: rife_interp(model, I0, I1, t)
-    raise SystemExit(f"unknown method {name!r}; choose blend, flow or rife")
+    if name == "ckpt":
+        from .train import load_checkpoint, make_predict, pick_device
+
+        if not checkpoint:
+            raise SystemExit("--checkpoint is required for the ckpt method (a runs/<run>/best.pt)")
+        dev = pick_device(device)
+        return make_predict(load_checkpoint(checkpoint, rife_dir, dev), dev)
+    raise SystemExit(f"unknown method {name!r}; choose blend, flow, rife or ckpt")
 
 
 # ---------------------------------------------------------------- one patch of one window
@@ -247,7 +255,9 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run")
-    run.add_argument("--method", required=True, choices=["blend", "flow", "rife"])
+    run.add_argument("--method", required=True, choices=["blend", "flow", "rife", "ckpt"])
+    run.add_argument("--checkpoint", help="for ckpt: a trained runs/<run>/best.pt")
+    run.add_argument("--name", help="results folder name (default: the method, or the run for ckpt)")
     run.add_argument("--split", default="validation", choices=["train", "validation", "test"])
     run.add_argument("--events", nargs="+")
     run.add_argument("--limit", type=int, help="score only the first N patches (quick checks)")
@@ -261,12 +271,15 @@ def main(argv=None) -> int:
     if args.command == "table":
         print_table(args.split)
         return 0
-    predict = get_method(args.method, args.rife_dir, args.device)
+    if args.method in ("rife", "ckpt") and not args.rife_dir:
+        args.rife_dir = str(Path(__file__).resolve().parents[2].parent / "Practical-RIFE")
+    predict = get_method(args.method, args.rife_dir, args.device, args.checkpoint)
+    name = args.name or (Path(args.checkpoint).parent.name if args.method == "ckpt" else args.method)
     t0 = time.time()
     result = evaluate_split(predict, args.split, events=args.events, limit=args.limit, allow_test=args.allow_test)
-    out = save_result(result, args.split, args.method)
+    out = save_result(result, args.split, name)
     o, c = result["overall"], result["coverage"]
-    print(f"\n{args.method} on {args.split}: {c['n_patches']} patches in {time.time() - t0:.0f} s -> {out}")
+    print(f"\n{name} on {args.split}: {c['n_patches']} patches in {time.time() - t0:.0f} s -> {out}")
     print(f"  windows with a cold-centred patch: {c['n_windows_with_cold_centred']} of {c['n_windows']}")
     for k, h, fmt in TABLE_COLUMNS:
         print(f"  {h:15} {fmt.format(o[k]) if o.get(k) == o.get(k) else 'nan'}")

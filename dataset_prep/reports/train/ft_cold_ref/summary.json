@@ -1,0 +1,23 @@
+{
+  "run": "ft_cold_ref",
+  "best_epoch": 16,
+  "best_rapid_mae": 1.0872644030660412,
+  "args": {
+    "run": "ft_cold_ref",
+    "model": "refine",
+    "base": "rife",
+    "base_ckpt": "runs/ft_cold/best.pt",
+    "loss": "cold",
+    "rife_dir": "F:\\Downloads\\Slow-Motion-Storms-Satellite-Frame-Interpolation\\Practical-RIFE",
+    "epochs": 20,
+    "batch_size": 8,
+    "lr": null,
+    "workers": 4,
+    "eval_every": 2,
+    "eval_limit": null,
+    "skip_initial_eval": false,
+    "device": "cuda",
+    "seed": 0,
+    "dry_run": false
+  }
+}

@@ -1,7 +1,7 @@
 {
   "dataset": "sms-goes-abi-c13",
   "processing_version": "1.0.0",
-  "created_utc": "2026-12-06T04:02:50+00:00",
+  "created_utc": "2026-12-06T21:11:26+00:00",
   "events": [
     {
       "event_id": "B05",
@@ -712,7 +712,7 @@
     "processed_frames": 4313,
     "bytes_per_processed_frame": 583849.6619522374,
     "uncompressed_bytes_per_frame": 1250000,
-    "dataset_index_bytes": 818968,
+    "dataset_index_bytes": 820894,
     "materialised_patches_uncompressed_bytes": 8800698368
   },
   "normalization": {

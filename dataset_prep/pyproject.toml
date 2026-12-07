@@ -21,6 +21,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
+     "scikit-image>=0.22",
 ]
 eval = [                 # Phase 5: metrics.py, baselines.py, evaluate.py
     "scipy>=1.11",

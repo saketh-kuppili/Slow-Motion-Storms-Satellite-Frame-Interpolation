@@ -5,3 +5,4 @@ __pycache__/
 *.nc
 dataset_prep/data/raw/
 dataset_prep/data/processed/
+dataset_prep/runs/

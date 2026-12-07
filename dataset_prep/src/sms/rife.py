@@ -56,27 +56,39 @@ def _model_device(model):
     return next(model.flownet.parameters()).device
 
 
-def _to_tensor(x_K: np.ndarray, device):
-    import torch
+def rife_forward(model, I0, I1, t):
+    """RIFE on normalized single-channel batches, differentiable (used for fine-tuning and inference).
 
-    x = (x_K.astype(np.float32) - OFFSET_K) / SCALE_K
-    return torch.from_numpy(x)[None, None].repeat(1, 3, 1, 1).to(device)  # (1, 3, H, W)
+    I0, I1: (B, 1, H, W) tensors, x = (T - 180) / 140; t: (B,) real normalized times. Returns (B, 1, H, W).
+    The frames are copied into RIFE's 3 input channels and its 3 output channels averaged back; edges
+    are padded by replication to a multiple of 128 (zero padding would read as 180 K).
+
+    RIFE is called once per sample with a plain float time, exactly as RIFE's own scripts do. Passing a
+    batch of times as one tensor gave different frames (max difference 0.028, about 4 K, on v4.25), so
+    that shortcut is not used anywhere.
+    """
+    import torch
+    import torch.nn.functional as F
+
+    H, W = I0.shape[-2:]
+    ph, pw = -H % PAD_MULTIPLE, -W % PAD_MULTIPLE
+    img0, img1 = I0.repeat(1, 3, 1, 1), I1.repeat(1, 3, 1, 1)
+    if ph or pw:
+        img0 = F.pad(img0, (0, pw, 0, ph), mode="replicate")
+        img1 = F.pad(img1, (0, pw, 0, ph), mode="replicate")
+    mid = torch.cat([model.inference(img0[i:i + 1], img1[i:i + 1], float(t[i]), 1.0) for i in range(len(t))])
+    return mid[:, :, :H, :W].mean(dim=1, keepdim=True)
 
 
 def rife_interp(model, I0_K: np.ndarray, I1_K: np.ndarray, t, scale: float = 1.0) -> np.ndarray:
     """RIFE's frame at each real time t, in kelvin: (len(t), H, W)."""
     import torch
-    import torch.nn.functional as F
 
     device = _model_device(model)
-    H, W = I0_K.shape
-    ph, pw = -H % PAD_MULTIPLE, -W % PAD_MULTIPLE
-    img0, img1 = _to_tensor(I0_K, device), _to_tensor(I1_K, device)
-    if ph or pw:  # replicate the edge pixels rather than padding with zeros (0 would read as 180 K)
-        img0, img1 = F.pad(img0, (0, pw, 0, ph), mode="replicate"), F.pad(img1, (0, pw, 0, ph), mode="replicate")
-    out = []
+    t = np.asarray(t, dtype=np.float32)
+    x0 = torch.from_numpy((I0_K.astype(np.float32) - OFFSET_K) / SCALE_K)[None, None].to(device)
+    x1 = torch.from_numpy((I1_K.astype(np.float32) - OFFSET_K) / SCALE_K)[None, None].to(device)
+    n = len(t)
     with torch.no_grad():
-        for tk in np.asarray(t, dtype=np.float64):
-            mid = model.inference(img0, img1, float(tk), scale)
-            out.append(mid[0, :, :H, :W].mean(dim=0).float().cpu().numpy())
-    return (OFFSET_K + SCALE_K * np.stack(out)).astype(np.float32)
+        out = rife_forward(model, x0.expand(n, -1, -1, -1), x1.expand(n, -1, -1, -1), torch.from_numpy(t).to(device))
+    return (OFFSET_K + SCALE_K * out[:, 0].float().cpu().numpy()).astype(np.float32)
