@@ -324,7 +324,7 @@ def main(argv=None) -> int:
     if args.command == "table":
         print_table(args.split)
         return 0
-    if args.method in ("rife", "ckpt") and not args.rife_dir:
+    if args.method in ("rife", "ckpt", "fusion", "coldwins") and not args.rife_dir:
         args.rife_dir = str(Path(__file__).resolve().parents[2].parent / "Practical-RIFE")
     predict = get_method(args.method, args.rife_dir, args.device, args.checkpoint, args.tau)
     run_name = Path(args.checkpoint).parent.name if args.checkpoint else None
