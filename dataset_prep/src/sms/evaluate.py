@@ -31,7 +31,7 @@ from .config import reports_dir
 from .dataset import load_index, read_sample
 
 IMAGE_KEYS = ["mae", "rmse", "psnr", "ssim", "rapid_mae"]
-STORM_KEYS = ["min_err", "p01_err"]
+STORM_KEYS = ["min_err", "p01_err", "cold_iou"]
 RATIO_KEYS = ["cold_area_ratio", "edge_ratio"]
 COUNT_KEYS = ["tp", "fp", "fn"]
 WINDOW_KEYS = ["td_error"]
@@ -43,13 +43,14 @@ PATCH_FIELDS = ["event_id", "window_id", "patch_id", "kind", *WINDOW_KEYS, *COOL
 TABLE_COLUMNS = [  # (summary key, header, format)
     ("rapid_mae", "rapid MAE K", "{:.3f}"), ("mae", "MAE K", "{:.3f}"), ("psnr", "PSNR", "{:.2f}"),
     ("ssim", "SSIM", "{:.4f}"), ("td_error", "dT err K/min", "{:.3f}"), ("min_err", "min err K", "{:+.3f}"),
-    ("p01_err", "p01 err K", "{:+.3f}"), ("cold_area_ratio", "cold area", "{:.3f}"),
+    ("p01_err", "p01 err K", "{:+.3f}"), ("cold_area_ratio", "cold area", "{:.3f}"), ("cold_iou", "cold IoU", "{:.3f}"),
     ("edge_ratio", "edge", "{:.3f}"), ("f1", "top F1", "{:.3f}"), ("cooling_err", "cool err K/min", "{:+.3f}"),
     ("curve_err", "curve err K", "{:.3f}"), ("peak_cool_err", "peak err K/min", "{:+.3f}")]
 
 
 # ---------------------------------------------------------------- methods
-def get_method(name: str, rife_dir: str | None = None, device: str | None = None, checkpoint: str | None = None):
+def get_method(name: str, rife_dir: str | None = None, device: str | None = None, checkpoint: str | None = None,
+               tau: float | None = None):
     from . import baselines
 
     if name == "blend":
@@ -70,7 +71,27 @@ def get_method(name: str, rife_dir: str | None = None, device: str | None = None
             raise SystemExit("--checkpoint is required for the ckpt method (a runs/<run>/best.pt)")
         dev = pick_device(device)
         return make_predict(load_checkpoint(checkpoint, rife_dir, dev), dev)
-    raise SystemExit(f"unknown method {name!r}; choose blend, flow, rife or ckpt")
+    if name == "fusion":  # zero-shot RIFE inside the input-defined core, a trained model elsewhere
+        if not checkpoint:
+            raise SystemExit("--checkpoint is required for the fusion method (the model used outside the core)")
+        core, outer = get_method("rife", rife_dir, device), get_method("ckpt", rife_dir, device, checkpoint)
+        return lambda I0, I1, t: baselines.fuse(core(I0, I1, t), outer(I0, I1, t), baselines.core_mask(I0, I1))
+    if name == "coldwins":  # zero-shot RIFE, or a fine-tuned RIFE checkpoint, with the cold-wins blend mask
+        from .rife import coldwins_interp, load_rife
+
+        if tau is None:
+            raise SystemExit("--tau (kelvin) is required for the coldwins method")
+        if checkpoint:
+            from .train import load_checkpoint, pick_device
+
+            net = load_checkpoint(checkpoint, rife_dir, pick_device(device))
+            if net.kind != "rife":
+                raise SystemExit("coldwins needs a RIFE checkpoint (ft_l1, ft_tail ...), not a refinement one")
+            model = net._rife
+        else:
+            model = load_rife(rife_dir, device)
+        return lambda I0, I1, t: coldwins_interp(model, I0, I1, t, tau)
+    raise SystemExit(f"unknown method {name!r}; choose blend, flow, rife, ckpt, fusion or coldwins")
 
 
 # ---------------------------------------------------------------- one patch of one window
@@ -213,7 +234,7 @@ def bootstrap_ci(per_event: dict, stat, n_boot: int = N_BOOT, seed: int = 0) -> 
 
 # ---------------------------------------------------------------- a whole split
 def evaluate_split(predict, split: str = "validation", *, events=None, limit: int | None = None,
-                   progress: bool = True) -> dict:
+                   progress: bool = True, context_only: bool = False) -> dict:
     """Run predict on every (window, patch) of a split and score it; returns rows and the aggregate."""
     windows, patches = load_index(split)
     by_id = {w["window_id"]: w for w in windows}
@@ -221,13 +242,19 @@ def evaluate_split(predict, split: str = "validation", *, events=None, limit: in
              if p["window_id"] in by_id and (events is None or p["event_id"] in events)]
     if limit:
         items = items[:limit]
+    needs_context = getattr(predict, "needs_context", False)
+    if needs_context or context_only:  # only windows with both neighbour frames (spec: same subset for all methods)
+        from .torch_data import has_context
+
+        items = [(w, p) for w, p in items if has_context(w)]
     if not items:
         raise ValueError(f"no patches for split {split!r}")
     frames, patch_rows, t0 = [], [], time.time()
     for i, (w, p) in enumerate(items):
         s = read_sample(w, p)
         bt, valid, t = s["core_bt_K"].astype(np.float64), s["core_valid"], s["t_fractions"]
-        pred = np.asarray(predict(bt[0], bt[-1], t[1:-1]))
+        ctx = (s["ctx_before_bt_K"], s["ctx_after_bt_K"]) if needs_context else ()
+        pred = np.asarray(predict(bt[0], bt[-1], t[1:-1], *ctx))
         storm = p["kind"] == "cold_centred"
         fr, pr = evaluate_patch(bt, valid, pred, t, float(w["span_s"]), storm)
         ids = {"event_id": w["event_id"], "window_id": w["window_id"], "patch_id": p["patch_id"], "kind": p["kind"]}
@@ -280,7 +307,9 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run")
-    run.add_argument("--method", required=True, choices=["blend", "flow", "rife", "ckpt"])
+    run.add_argument("--method", required=True, choices=["blend", "flow", "rife", "ckpt", "fusion", "coldwins"])
+    run.add_argument("--tau", type=float, help="for coldwins: temperature scale in K")
+    run.add_argument("--context-only", action="store_true", help="score only windows with both neighbour frames")
     run.add_argument("--checkpoint", help="for ckpt: a trained runs/<run>/best.pt")
     run.add_argument("--name", help="results folder name (default: the method, or the run for ckpt)")
     run.add_argument("--split", default="validation", choices=["train", "validation", "test"])
@@ -297,10 +326,13 @@ def main(argv=None) -> int:
         return 0
     if args.method in ("rife", "ckpt") and not args.rife_dir:
         args.rife_dir = str(Path(__file__).resolve().parents[2].parent / "Practical-RIFE")
-    predict = get_method(args.method, args.rife_dir, args.device, args.checkpoint)
-    name = args.name or (Path(args.checkpoint).parent.name if args.method == "ckpt" else args.method)
+    predict = get_method(args.method, args.rife_dir, args.device, args.checkpoint, args.tau)
+    run_name = Path(args.checkpoint).parent.name if args.checkpoint else None
+    names = {"ckpt": run_name, "fusion": f"fusion_{run_name}",
+             "coldwins": f"coldwins_{run_name or 'rife'}_tau{args.tau:g}" if args.tau else None}
+    name = (args.name or names.get(args.method) or args.method) + ("_ctx" if args.context_only else "")
     t0 = time.time()
-    result = evaluate_split(predict, args.split, events=args.events, limit=args.limit)
+    result = evaluate_split(predict, args.split, events=args.events, limit=args.limit, context_only=args.context_only)
     out = save_result(result, args.split, name)
     o, c = result["overall"], result["coverage"]
     print(f"\n{name} on {args.split}: {c['n_patches']} patches in {time.time() - t0:.0f} s -> {out}")

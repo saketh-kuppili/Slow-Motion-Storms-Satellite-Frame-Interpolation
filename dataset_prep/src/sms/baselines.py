@@ -10,11 +10,13 @@ from __future__ import annotations
 
 import cv2
 import numpy as np
+from scipy import ndimage
 
 # Fixed before any result (spec rule): OpenCV's usual Farneback settings.
 FARNEBACK = {"pyr_scale": 0.5, "levels": 3, "winsize": 15, "iterations": 3, "poly_n": 5, "poly_sigma": 1.2,
              "flags": 0}
 BYTE_RANGE_K = (180.0, 320.0)  # Farneback needs 8-bit images; same span as the normalization
+CORE_K, CORE_GROW_PX, CORE_FEATHER_PX = 220.0, 8, 3.0  # fusion core mask (Phase 2)
 
 
 def linear_blend(I0_K: np.ndarray, I1_K: np.ndarray, t) -> np.ndarray:
@@ -55,3 +57,19 @@ def optical_flow_interp(I0_K: np.ndarray, I1_K: np.ndarray, t) -> np.ndarray:
         Ft1 = (1 - tk) ** 2 * F01 - tk * (1 - tk) * F10
         out.append((1 - tk) * backward_warp(I0_K, Ft0) + tk * backward_warp(I1_K, Ft1))
     return np.stack(out).astype(np.float32)
+
+
+def core_mask(I0_K: np.ndarray, I1_K: np.ndarray) -> np.ndarray:
+    """Soft storm-core mask from the two INPUT frames only, values in [0, 1].
+
+    Pixels below 220 K in either input, grown by 8 pixels to cover the storm's motion between the inputs,
+    then feathered with a Gaussian (sigma 3 pixels) so the two methods meet without a seam.
+    """
+    cold = (I0_K < CORE_K) | (I1_K < CORE_K)
+    grown = ndimage.binary_dilation(cold, structure=np.ones((3, 3), bool), iterations=CORE_GROW_PX)
+    return np.clip(ndimage.gaussian_filter(grown.astype(np.float64), CORE_FEATHER_PX), 0.0, 1.0)
+
+
+def fuse(core_pred_K: np.ndarray, outer_pred_K: np.ndarray, mask: np.ndarray) -> np.ndarray:
+    """mask x core prediction + (1 - mask) x outer prediction, for (n, H, W) predictions and an (H, W) mask."""
+    return (mask * core_pred_K + (1 - mask) * outer_pred_K).astype(np.float32)
