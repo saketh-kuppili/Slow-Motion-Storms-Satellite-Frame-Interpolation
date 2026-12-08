@@ -7,6 +7,9 @@ The four planned runs (a 2 x 2 ablation: loss x refinement), fixed before any tr
     python -m sms.train --run ft_l1_ref   --model refine --base rife --base-ckpt runs/ft_l1/best.pt   --loss l1
     python -m sms.train --run ft_cold_ref --model refine --base rife --base-ckpt runs/ft_cold/best.pt --loss cold
 
+Cold-tail loss (Phase 1): python -m sms.train --run ft_tail --model rife --loss tail
+                          python -m sms.train --run ft_tail_ref --model refine --base rife --base-ckpt runs/ft_tail/best.pt --loss tail
+
 Fallback, only if fine-tuning RIFE is unstable (plan: decide by Nov 30, now by the first two runs):
 
     python -m sms.train --run unet_cold   --model refine --base blend --loss cold
@@ -40,6 +43,8 @@ from .torch_data import StormWindows
 
 COLD_ALPHA = 4.0          # cold-weighted loss: pixels below 220 K count 1 + 4 = 5 times (fixed before results)
 CHARBONNIER_EPS = 1e-3    # in normalized units, about 0.14 K
+TAIL_FRACTION = 0.01      # cold-tail loss: the coldest 1% of each patch (655 of 65,536 pixels)
+TAIL_WEIGHT = 1.0         # lambda in L1 + lambda * tail (fixed before results)
 SELECT_KEY = "rapid_mae"  # best checkpoint = lowest validation rapid-change MAE (primary endpoint)
 LOG_KEYS = ["rapid_mae", "mae", "psnr", "ssim", "min_err", "p01_err", "cold_area_ratio", "edge_ratio", "f1",
             "curve_err", "peak_cool_err"]
@@ -56,17 +61,32 @@ def pick_device(name: str | None) -> torch.device:
 
 
 # ---------------------------------------------------------------- loss
+def tail_loss(pred: torch.Tensor, target: torch.Tensor, valid: torch.Tensor) -> torch.Tensor:
+    """L1 between the sorted coldest 1% of pixels of prediction and truth, per patch.
+
+    It ignores where the cold pixels are, so a slightly misplaced cold spot is not punished twice.
+    Invalid pixels are filled with the same large value on both sides, so they cancel out.
+    """
+    B = pred.shape[0]
+    p = pred.masked_fill(~valid, 10.0).reshape(B, -1)
+    q = target.masked_fill(~valid, 10.0).reshape(B, -1)
+    k = max(1, math.ceil(TAIL_FRACTION * p.shape[1]))
+    return (torch.topk(p, k, dim=1, largest=False).values - torch.topk(q, k, dim=1, largest=False).values).abs().mean()
+
+
 def interp_loss(pred: torch.Tensor, target: torch.Tensor, valid: torch.Tensor, kind: str,
                 alpha: float = COLD_ALPHA) -> torch.Tensor:
-    """Charbonnier (smooth L1) over valid pixels; kind="cold" weights pixels truly below 220 K by 1 + alpha."""
+    """Charbonnier (smooth L1) over valid pixels. kind="cold" weights pixels truly below 220 K by 1 + alpha;
+    kind="tail" adds TAIL_WEIGHT x tail_loss to the plain loss."""
     w = valid.to(pred.dtype)
     if kind == "cold":
         target_K = OFFSET_K + SCALE_K * target
         w = w * (1.0 + alpha * (target_K < COLD_AREA_K).to(pred.dtype))
-    elif kind != "l1":
-        raise ValueError(f"loss must be l1 or cold, not {kind!r}")
+    elif kind not in ("l1", "tail"):
+        raise ValueError(f"loss must be l1, cold or tail, not {kind!r}")
     err = torch.sqrt((pred - target) ** 2 + CHARBONNIER_EPS ** 2)
-    return (err * w).sum() / w.sum().clamp_min(1.0)
+    loss = (err * w).sum() / w.sum().clamp_min(1.0)
+    return loss + TAIL_WEIGHT * tail_loss(pred, target, valid) if kind == "tail" else loss
 
 
 # ---------------------------------------------------------------- building and saving models
@@ -202,7 +222,7 @@ def main(argv=None) -> int:
     p.add_argument("--model", required=True, choices=["rife", "refine"])
     p.add_argument("--base", default="rife", choices=["rife", "blend"], help="for --model refine")
     p.add_argument("--base-ckpt", help="for --model refine --base rife: a fine-tuned RIFE best.pt")
-    p.add_argument("--loss", required=True, choices=["l1", "cold"])
+    p.add_argument("--loss", required=True, choices=["l1", "cold", "tail"])
     p.add_argument("--rife-dir", default=str(REPO_ROOT.parent / "Practical-RIFE"))
     p.add_argument("--epochs", type=int, default=20)
     p.add_argument("--batch-size", type=int, default=8)
