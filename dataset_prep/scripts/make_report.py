@@ -35,13 +35,18 @@ from sms.config import reports_dir  # noqa: E402
 from sms.evaluate import bootstrap_ci  # noqa: E402
 
 ORDER = ["blend", "flow", "rife", "ft_l1", "ft_cold", "ft_l1_ref", "ft_cold_ref", "ft_tail", "ft_tail_ref",
-         "fusion_ft_l1_ref", "fusion_ft_tail_ref"]
+         "fusion_ft_l1_ref", "fusion_ft_tail_ref", "ft_tail_ref_4f", "ft_tail_ref_ctx"]
+# Scored once on the test storms (Phase 3, T3): every adopted method, both baselines, and the H2 pair.
+FINAL_METHODS = ["blend", "flow", "rife", "ft_l1", "ft_cold", "ft_l1_ref", "ft_cold_ref", "ft_tail", "ft_tail_ref",
+                 "fusion_ft_l1_ref", "ft_tail_ref_4f", "ft_tail_ref_ctx"]
 NAMES = {"blend": "Linear blend", "flow": "Optical flow", "rife": "RIFE zero-shot",
          "ft_l1": "RIFE fine-tuned (L1)", "ft_cold": "RIFE fine-tuned (cold)",
          "ft_l1_ref": "Fine-tuned + refinement (L1)", "ft_cold_ref": "Fine-tuned + refinement (cold)",
          "ft_tail": "RIFE fine-tuned (cold-tail)", "ft_tail_ref": "Fine-tuned + refinement (cold-tail)",
          "fusion_ft_l1_ref": "Fusion: zero-shot core + refinement (L1)",
-         "fusion_ft_tail_ref": "Fusion: zero-shot core + refinement (cold-tail)"}
+         "fusion_ft_tail_ref": "Fusion: zero-shot core + refinement (cold-tail)",
+         "ft_tail_ref_4f": "Refinement (cold-tail) + neighbour frames",
+         "ft_tail_ref_ctx": "Refinement (cold-tail), neighbour-frame windows"}
 COLORS = {"blend": "#9a9a9a", "flow": "#6b4fbb", "rife": "#257de0", "ft_l1": "#f47230", "ft_cold": "#e0a800",
           "ft_l1_ref": "#00b894", "ft_cold_ref": "#ec4647", "ft_tail": "#8e1d1d", "ft_tail_ref": "#0e3d7e",
           "fusion_ft_l1_ref": "#9dc8f7", "fusion_ft_tail_ref": "#f5a3a3"}
@@ -146,7 +151,8 @@ CI_METRICS = [("rapid_mae", "Rapid MAE (K)", "mean", "{:.3f}"), ("mae", "MAE (K)
               ("peak_cool_err", "Peak err (K/min)", "mean", "{:+.3f}")]
 PAIRS = [("flow", "blend"), ("rife", "flow"), ("ft_l1", "rife"), ("ft_cold", "ft_l1"), ("ft_l1_ref", "ft_l1"),
          ("ft_tail", "ft_l1"), ("ft_tail", "rife"), ("ft_tail_ref", "ft_l1_ref"), ("ft_tail_ref", "rife"),
-         ("fusion_ft_l1_ref", "ft_l1_ref"), ("fusion_ft_l1_ref", "rife")]
+         ("fusion_ft_l1_ref", "ft_l1_ref"), ("fusion_ft_l1_ref", "rife"),
+         ("ft_tail_ref_4f", "ft_tail_ref_ctx")]  # H2: four frames vs two, both on windows with neighbour frames
 PAIR_KEYS = ["rapid_mae", "min_err", "cold_iou", "edge_ratio", "f1"]
 
 
@@ -269,6 +275,46 @@ def fig_cooling_curves(root: Path, methods: list[str], out: Path, n: int = 3) ->
     plt.close(fig)
 
 
+def fig_core_error(root: Path, methods: list[str], out: Path) -> None:
+    """Coldest-spot error against rapid-change MAE, each with its 95% block-bootstrap interval."""
+    _style()
+    fig, ax = plt.subplots(figsize=(6.4, 4.2))
+    for m in [m for m in methods if m in FINAL_METHODS] or methods:
+        recs = window_records(root, m)
+        x, xlo, xhi = bootstrap_ci(as_arrays(recs["rapid_mae"]), STAT["mean"], n_boot=300)
+        y, ylo, yhi = bootstrap_ci(as_arrays(recs["min_err"]), STAT["mean"], n_boot=300)
+        ax.errorbar(x, y, xerr=[[x - xlo], [xhi - x]], yerr=[[y - ylo], [yhi - y]], fmt="o", ms=5, capsize=2,
+                    color=COLORS.get(m, "#333333"), label=NAMES.get(m, m))
+    ax.axhline(0, color="#666", lw=0.8, ls="--")
+    ax.set(xlabel="rapid-change MAE (K), lower is better", ylabel="coldest-spot error (K), 0 is best",
+           title="Pixel accuracy vs storm-core accuracy (95% CIs)")
+    ax.legend(fontsize=6, loc="upper left", bbox_to_anchor=(1.01, 1))
+    fig.savefig(out / "fig_core_error.png")
+    plt.close(fig)
+
+
+def fig_blend_diagnostic(out: Path) -> None:
+    """Coldest-spot error of each warped frame, their colder value and RIFE's blend (from diagnose_blend.py)."""
+    files = {m: out / f"blend_diagnostic_{m}.csv" for m in ("rife", "ft_l1")}
+    files = {m: f for m, f in files.items() if f.exists()}
+    if not files:
+        return
+    _style()
+    parts = [("min_err_I0w", "warped I0"), ("min_err_I1w", "warped I1"), ("min_err_colder", "colder of the two"),
+             ("min_err_blend", "RIFE blend")]
+    fig, ax = plt.subplots(figsize=(6.4, 3.2))
+    for j, (m, f) in enumerate(files.items()):
+        rows = read_csv(f)
+        vals = [float(np.nanmean([num(r[k]) for r in rows])) for k, _ in parts]
+        ax.bar(np.arange(len(parts)) + (j - 0.5) * 0.38, vals, width=0.36, color=COLORS.get(m), label=NAMES.get(m, m))
+    ax.axhline(0, color="#666", lw=0.8)
+    ax.set_xticks(range(len(parts)), [h for _, h in parts])
+    ax.set(ylabel="coldest-spot error (K)", title="The warming comes from the blend, not the warping")
+    ax.legend(fontsize=7)
+    fig.savefig(out / "fig_blend_diagnostic.png")
+    plt.close(fig)
+
+
 def fig_training_tradeoff(out: Path) -> None:
     _style()
     logs = {r: reports_dir() / "train" / r / "log.csv" for r in TRAIN_RUNS}
@@ -290,7 +336,7 @@ def fig_training_tradeoff(out: Path) -> None:
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--split", default="validation", choices=["train", "validation", "test"])
+    p.add_argument("--split", default="validation", choices=["train", "validation", "test", "himawari"])
     args = p.parse_args(argv)
     root = reports_dir() / "eval" / args.split
     methods = methods_present(root)
@@ -302,6 +348,8 @@ def main(argv=None) -> int:
     per_event_table(root, methods, out)
     failure_cases(root, methods, out)
     ci_tables(root, methods, out)
+    fig_core_error(root, methods, out)
+    fig_blend_diagnostic(out)
     fig_per_k(root, methods, out)
     fig_cooling_curves(root, methods, out)
     if args.split == "validation":  # training curves are validation scores; never shown for test
