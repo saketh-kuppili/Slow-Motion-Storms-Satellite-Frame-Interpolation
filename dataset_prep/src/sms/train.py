@@ -90,7 +90,8 @@ def interp_loss(pred: torch.Tensor, target: torch.Tensor, valid: torch.Tensor, k
 
 
 # ---------------------------------------------------------------- building and saving models
-def build_model(model: str, base: str, rife_dir: str | None, base_ckpt: str | None, device) -> Interpolator:
+def build_model(model: str, base: str, rife_dir: str | None, base_ckpt: str | None, device,
+                context: bool = False) -> Interpolator:
     rife = None
     if model == "rife" or base == "rife":
         if not rife_dir:
@@ -101,12 +102,12 @@ def build_model(model: str, base: str, rife_dir: str | None, base_ckpt: str | No
             if ck["model"] != "rife":
                 raise SystemExit(f"--base-ckpt must be a fine-tuned RIFE checkpoint, got {ck['model']}")
             rife.flownet.load_state_dict(ck["state"])
-    return Interpolator(model, rife, base=base).to(device)
+    return Interpolator(model, rife, base=base, context=context).to(device)
 
 
 def save_checkpoint(path: Path, net: Interpolator, args, epoch: int, val: dict | None) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"model": net.kind, "base": net.base, "base_ckpt": args.base_ckpt, "loss": args.loss,
+    torch.save({"model": net.kind, "base": net.base, "base_ckpt": args.base_ckpt, "loss": args.loss, "context": net.context,
                 "alpha": COLD_ALPHA, "epoch": epoch, "val": val, "args": vars(args),
                 "state": net.trainable_state()}, path)
 
@@ -115,7 +116,7 @@ def load_checkpoint(path: str, rife_dir: str | None, device=None) -> Interpolato
     """Rebuild a trained model from its checkpoint (used by `sms.evaluate run --method ckpt`)."""
     device = pick_device(device) if not isinstance(device, torch.device) else device
     ck = torch.load(path, map_location=device, weights_only=False)
-    net = build_model(ck["model"], ck["base"], rife_dir, ck.get("base_ckpt"), device)
+    net = build_model(ck["model"], ck["base"], rife_dir, ck.get("base_ckpt"), device, ck.get("context", False))
     (net.flownet if ck["model"] == "rife" else net.refine).load_state_dict(ck["state"])
     return net.eval()
 
@@ -123,15 +124,21 @@ def load_checkpoint(path: str, rife_dir: str | None, device=None) -> Interpolato
 def make_predict(net: Interpolator, device):
     """The evaluator's signature, predict(I0_K, I1_K, t) -> (len(t), H, W) kelvin, for a torch model."""
 
-    def predict(I0_K, I1_K, t):
+    def predict(I0_K, I1_K, t, ctx_before_K=None, ctx_after_K=None):
         n = len(t)
         x0 = torch.from_numpy(((I0_K - OFFSET_K) / SCALE_K).astype(np.float32))[None, None].to(device)
         x1 = torch.from_numpy(((I1_K - OFFSET_K) / SCALE_K).astype(np.float32))[None, None].to(device)
         tt = torch.from_numpy(np.asarray(t, dtype=np.float32)).to(device)
         with torch.no_grad():
-            out = net(x0.expand(n, -1, -1, -1), x1.expand(n, -1, -1, -1), tt)
+            ctx = {}
+            if net.context:
+                to = lambda a: torch.from_numpy(((a - OFFSET_K) / SCALE_K).astype(np.float32))[None, None].to(device)  # noqa: E731
+                ctx = {"I_m1": to(np.nan_to_num(ctx_before_K, nan=OFFSET_K)).expand(n, -1, -1, -1),
+                       "I_2": to(np.nan_to_num(ctx_after_K, nan=OFFSET_K)).expand(n, -1, -1, -1)}
+            out = net(x0.expand(n, -1, -1, -1), x1.expand(n, -1, -1, -1), tt, **ctx)
         return (OFFSET_K + SCALE_K * out[:, 0].float().cpu().numpy()).astype(np.float32)
 
+    predict.needs_context = net.context
     return predict
 
 
@@ -149,9 +156,10 @@ def train(args) -> dict:
     device = pick_device(args.device)
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
-    net = build_model(args.model, args.base, args.rife_dir, args.base_ckpt, device)
+    net = build_model(args.model, args.base, args.rife_dir, args.base_ckpt, device, args.context)
 
-    data = StormWindows("train", target="random", augment=True, with_context=False, seed=args.seed)
+    data = StormWindows("train", target="random", augment=True, with_context=args.context, seed=args.seed,
+                        require_context=args.context)
     loader = DataLoader(data, batch_size=args.batch_size, shuffle=True, drop_last=True,
                         num_workers=0 if args.dry_run else args.workers, pin_memory=device.type == "cuda")
     params = net.trainable_parameters()
@@ -180,7 +188,8 @@ def train(args) -> dict:
                 break
             I0, I1 = batch["I0"].to(device), batch["I1"].to(device)
             target, valid, t = batch["target"].to(device), batch["target_valid"].to(device), batch["t"].to(device).view(-1)
-            pred = net(I0, I1, t)
+            ctx = {k: batch[k].to(device) for k in ("I_m1", "I_2")} if args.context else {}
+            pred = net(I0, I1, t, **ctx)
             if not pred.requires_grad:
                 raise SystemExit("the model output carries no gradient: this RIFE version blocks training "
                                  "inside Model.inference; stop and report this")
@@ -233,6 +242,7 @@ def main(argv=None) -> int:
     p.add_argument("--skip-initial-eval", action="store_true")
     p.add_argument("--device", help="cuda, mps or cpu (default: the best available)")
     p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--context", action="store_true", help="refinement also sees the frames 10 min before and after")
     p.add_argument("--dry-run", action="store_true", help="3 steps + a 5-patch evaluation, to test the setup")
     args = p.parse_args(argv)
     if args.model == "refine" and args.base == "blend":

@@ -98,6 +98,11 @@ def build_example(core_bt_K: np.ndarray, core_valid: np.ndarray, t_fractions: np
     return images | scalars
 
 
+def has_context(window: dict) -> bool:
+    """Both neighbour frames (10 min before I0 and after I1) exist for this window."""
+    return window["ctx_before_available"] == "1" and window["ctx_after_available"] == "1"
+
+
 class StormWindows(_Dataset):
     """Window x patch samples of one split, read lazily from the segment files.
 
@@ -107,7 +112,7 @@ class StormWindows(_Dataset):
     """
 
     def __init__(self, split: str, *, target: str = "all", with_context: bool = True, augment: bool = False,
-                 seed: int = 0, events=None, kinds=None, cfg: dict | None = None):
+                 seed: int = 0, events=None, kinds=None, cfg: dict | None = None, require_context: bool = False):
         if target not in TARGET_MODES:
             raise ValueError(f"target must be one of {TARGET_MODES}, not {target!r}")
         cfg = cfg or load_config()
@@ -116,7 +121,8 @@ class StormWindows(_Dataset):
         self.items = [(by_id[p["window_id"]], p) for p in patches
                       if p["window_id"] in by_id
                       and (events is None or p["event_id"] in events)
-                      and (kinds is None or p["kind"] in kinds)]
+                      and (kinds is None or p["kind"] in kinds)
+                      and (not require_context or has_context(by_id[p["window_id"]]))]
         if not self.items:
             raise ValueError(f"no samples for split={split!r}, events={events}, kinds={kinds}")
         self.split, self.target, self.with_context, self.augment = split, target, with_context, augment

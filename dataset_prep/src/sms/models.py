@@ -55,7 +55,7 @@ class UNet(nn.Module):
 class Interpolator(nn.Module):
     """One trainable interpolation model; see the module docstring for the kinds."""
 
-    def __init__(self, kind: str, rife_model=None, base: str = "rife", unet_base: int = 32):
+    def __init__(self, kind: str, rife_model=None, base: str = "rife", unet_base: int = 32, context: bool = False):
         super().__init__()
         if kind not in ("rife", "refine"):
             raise ValueError(f"kind must be rife or refine, not {kind!r}")
@@ -63,10 +63,12 @@ class Interpolator(nn.Module):
             raise ValueError(f"base must be rife or blend, not {base!r}")
         if (kind == "rife" or base == "rife") and rife_model is None:
             raise ValueError("a RIFE model is needed for kind=rife or base=rife")
-        self.kind, self.base = kind, base
+        if context and kind != "refine":
+            raise ValueError("neighbour frames are used only by the refinement network")
+        self.kind, self.base, self.context = kind, base, context
         self._rife = rife_model                          # Practical-RIFE's Model (a plain object)
         self.flownet = rife_model.flownet if rife_model is not None else None  # its nn.Module, registered here
-        self.refine = UNet(in_ch=4, base=unet_base) if kind == "refine" else None
+        self.refine = UNet(in_ch=6 if context else 4, base=unet_base) if kind == "refine" else None
         if kind == "refine" and self.flownet is not None:
             for p in self.flownet.parameters():       # the base stays frozen while the U-Net learns
                 p.requires_grad_(False)
@@ -86,13 +88,14 @@ class Interpolator(nn.Module):
             return (1 - tt) * I0 + tt * I1
         return rife_forward(self._rife, I0, I1, t)
 
-    def forward(self, I0: torch.Tensor, I1: torch.Tensor, t: torch.Tensor) -> torch.Tensor:
+    def forward(self, I0: torch.Tensor, I1: torch.Tensor, t: torch.Tensor, I_m1=None, I_2=None) -> torch.Tensor:
         if self.kind == "rife":
             return rife_forward(self._rife, I0, I1, t)
         with torch.no_grad():
             base = self.base_prediction(I0, I1, t)
         tmap = t.view(-1, 1, 1, 1).expand_as(I0)
-        return base + self.refine(torch.cat([I0, I1, base, tmap], dim=1))
+        frames = [I_m1, I0, I1, I_2] if self.context else [I0, I1]
+        return base + self.refine(torch.cat([*frames, base, tmap], dim=1))
 
     def trainable_state(self) -> dict:
         """Only what this run learned: RIFE's weights for kind=rife, the U-Net's for kind=refine."""
