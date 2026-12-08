@@ -34,19 +34,24 @@ import numpy as np  # noqa: E402
 from sms.config import reports_dir  # noqa: E402
 from sms.evaluate import bootstrap_ci  # noqa: E402
 
-ORDER = ["blend", "flow", "rife", "ft_l1", "ft_cold", "ft_l1_ref", "ft_cold_ref"]
+ORDER = ["blend", "flow", "rife", "ft_l1", "ft_cold", "ft_l1_ref", "ft_cold_ref", "ft_tail", "ft_tail_ref",
+         "fusion_ft_l1_ref", "fusion_ft_tail_ref"]
 NAMES = {"blend": "Linear blend", "flow": "Optical flow", "rife": "RIFE zero-shot",
          "ft_l1": "RIFE fine-tuned (L1)", "ft_cold": "RIFE fine-tuned (cold)",
-         "ft_l1_ref": "Fine-tuned + refinement (L1)", "ft_cold_ref": "Fine-tuned + refinement (cold)"}
+         "ft_l1_ref": "Fine-tuned + refinement (L1)", "ft_cold_ref": "Fine-tuned + refinement (cold)",
+         "ft_tail": "RIFE fine-tuned (cold-tail)", "ft_tail_ref": "Fine-tuned + refinement (cold-tail)",
+         "fusion_ft_l1_ref": "Fusion: zero-shot core + refinement (L1)",
+         "fusion_ft_tail_ref": "Fusion: zero-shot core + refinement (cold-tail)"}
 COLORS = {"blend": "#9a9a9a", "flow": "#6b4fbb", "rife": "#257de0", "ft_l1": "#f47230", "ft_cold": "#e0a800",
-          "ft_l1_ref": "#00b894", "ft_cold_ref": "#ec4647"}
-TRAIN_RUNS = ["ft_l1", "ft_cold", "ft_l1_ref", "ft_cold_ref"]
+          "ft_l1_ref": "#00b894", "ft_cold_ref": "#ec4647", "ft_tail": "#8e1d1d", "ft_tail_ref": "#0e3d7e",
+          "fusion_ft_l1_ref": "#9dc8f7", "fusion_ft_tail_ref": "#f5a3a3"}
+TRAIN_RUNS = ["ft_l1", "ft_cold", "ft_l1_ref", "ft_cold_ref", "ft_tail", "ft_tail_ref"]
 FIG_METHODS = ["blend", "flow", "rife", "ft_l1_ref"]  # fewer lines on the cooling figure, so it stays readable
 COLUMNS = [  # (key, header, format) in the spec's order: image metrics, then idea 1, then idea 2
     ("rapid_mae", "Rapid MAE (K)", "{:.3f}"), ("mae", "MAE (K)", "{:.3f}"), ("psnr", "PSNR (dB)", "{:.2f}"),
     ("ssim", "SSIM", "{:.4f}"), ("td_error", "dT err (K/min)", "{:.3f}"),
     ("min_err", "Min-T err (K)", "{:+.3f}"), ("p01_err", "P1 err (K)", "{:+.3f}"),
-    ("cold_area_ratio", "Cold area", "{:.3f}"), ("edge_ratio", "Edge", "{:.3f}"),
+    ("cold_area_ratio", "Cold area", "{:.3f}"), ("cold_iou", "Cold IoU", "{:.3f}"), ("edge_ratio", "Edge", "{:.3f}"),
     ("precision", "Top P", "{:.3f}"), ("recall", "Top R", "{:.3f}"), ("f1", "Top F1", "{:.3f}"),
     ("cooling_err", "Slope err (K/min)", "{:+.3f}"), ("curve_err", "Curve err (K)", "{:.3f}"),
     ("peak_cool_err", "Peak err (K/min)", "{:+.3f}")]
@@ -135,12 +140,14 @@ def failure_cases(root: Path, methods: list[str], out: Path, n: int = 5) -> None
 
 # ---------------------------------------------------------------- confidence intervals (block bootstrap)
 CI_METRICS = [("rapid_mae", "Rapid MAE (K)", "mean", "{:.3f}"), ("mae", "MAE (K)", "mean", "{:.3f}"),
-              ("min_err", "Min-T err (K)", "mean", "{:+.3f}"), ("edge_ratio", "Edge", "log", "{:.3f}"),
+              ("min_err", "Min-T err (K)", "mean", "{:+.3f}"), ("cold_iou", "Cold IoU", "mean", "{:.3f}"),
+              ("edge_ratio", "Edge", "log", "{:.3f}"),
               ("f1", "Top F1", "f1", "{:.3f}"), ("curve_err", "Curve err (K)", "mean", "{:.3f}"),
               ("peak_cool_err", "Peak err (K/min)", "mean", "{:+.3f}")]
 PAIRS = [("flow", "blend"), ("rife", "flow"), ("ft_l1", "rife"), ("ft_cold", "ft_l1"), ("ft_l1_ref", "ft_l1"),
-         ("ft_tail", "ft_l1"), ("ft_tail_ref", "ft_l1_ref"), ("ft_tail_ref", "rife")]
-PAIR_KEYS = ["rapid_mae", "min_err", "edge_ratio", "f1"]
+         ("ft_tail", "ft_l1"), ("ft_tail", "rife"), ("ft_tail_ref", "ft_l1_ref"), ("ft_tail_ref", "rife"),
+         ("fusion_ft_l1_ref", "ft_l1_ref"), ("fusion_ft_l1_ref", "rife")]
+PAIR_KEYS = ["rapid_mae", "min_err", "cold_iou", "edge_ratio", "f1"]
 
 
 def f1_of(x: np.ndarray) -> float:
@@ -160,6 +167,7 @@ def window_records(root: Path, m: str) -> dict:
             acc[key][e][w].append(num(f[key]))
         if f["kind"] == "cold_centred":
             acc["min_err"][e][w].append(num(f["min_err"]))
+            acc["cold_iou"][e][w].append(num(f.get("cold_iou")))
             if num(f["edge_ratio"]) == num(f["edge_ratio"]):
                 acc["edge_ratio"][e][w].append(math.log2(max(num(f["edge_ratio"]), 1e-3)))
             acc["f1"][e][w].append([num(f[k]) for k in ("tp", "fp", "fn")])

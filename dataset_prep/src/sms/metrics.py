@@ -127,10 +127,13 @@ def cold_core_metrics(pred_K: np.ndarray, true_K: np.ndarray, valid: np.ndarray,
     """Idea 1 for one hidden frame: min-temperature error, 1st-percentile error, cold-area and edge-sharpness ratios."""
     D = storm_region(true_K, valid) if region is None else region
     out = {"has_storm": bool(D.any()), "min_err": math.nan, "p01_err": math.nan,
-           "cold_area_ratio": math.nan, "edge_ratio": math.nan}
+           "cold_area_ratio": math.nan, "edge_ratio": math.nan, "cold_iou": math.nan}
     if D.any():
         out["min_err"] = float(pred_K[D].min() - true_K[D].min())
         out["p01_err"] = float(np.percentile(pred_K[D], 1) - np.percentile(true_K[D], 1))
+    true_cold, pred_cold = valid & (true_K < COLD_AREA_K), valid & (pred_K < COLD_AREA_K)
+    if (true_cold | pred_cold).any():  # cold IoU: overlap of the predicted and true areas below 220 K
+        out["cold_iou"] = float(np.count_nonzero(true_cold & pred_cold) / np.count_nonzero(true_cold | pred_cold))
     n_true = int(np.count_nonzero(valid & (true_K < COLD_AREA_K)))
     if n_true >= COLD_AREA_MIN_PIXELS:
         out["cold_area_ratio"] = np.count_nonzero(valid & (pred_K < COLD_AREA_K)) / n_true
