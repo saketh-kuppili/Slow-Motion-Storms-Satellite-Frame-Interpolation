@@ -7,6 +7,8 @@ Writes to reports/final/<split>/:
     results_table.md / .csv   every method, every metric (spec "Fixed numbers" order)
     per_event.md / .csv       the same per storm, so one odd storm cannot hide behind the mean
     failure_cases.csv         per method, the 5 windows with the largest min-temperature error (by rule)
+    ci_table.md               key metrics with 95% block-bootstrap intervals
+    paired_differences.md     A minus B on the same windows, with 95% intervals (ratios for edge sharpness)
     fig_per_k.png             min-temperature error and MAE against hidden frame k
     fig_cooling_curves.png    true vs predicted m(k) for the 3 windows with the fastest true cooling burst
     fig_training_tradeoff.png rapid-change MAE and min-temperature error against epoch (validation only)
@@ -30,6 +32,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
 from sms.config import reports_dir  # noqa: E402
+from sms.evaluate import bootstrap_ci  # noqa: E402
 
 ORDER = ["blend", "flow", "rife", "ft_l1", "ft_cold", "ft_l1_ref", "ft_cold_ref"]
 NAMES = {"blend": "Linear blend", "flow": "Optical flow", "rife": "RIFE zero-shot",
@@ -130,6 +133,79 @@ def failure_cases(root: Path, methods: list[str], out: Path, n: int = 5) -> None
     write_rows_csv(out / "failure_cases.csv", header, rows)
 
 
+# ---------------------------------------------------------------- confidence intervals (block bootstrap)
+CI_METRICS = [("rapid_mae", "Rapid MAE (K)", "mean", "{:.3f}"), ("mae", "MAE (K)", "mean", "{:.3f}"),
+              ("min_err", "Min-T err (K)", "mean", "{:+.3f}"), ("edge_ratio", "Edge", "log", "{:.3f}"),
+              ("f1", "Top F1", "f1", "{:.3f}"), ("curve_err", "Curve err (K)", "mean", "{:.3f}"),
+              ("peak_cool_err", "Peak err (K/min)", "mean", "{:+.3f}")]
+PAIRS = [("flow", "blend"), ("rife", "flow"), ("ft_l1", "rife"), ("ft_cold", "ft_l1"), ("ft_l1_ref", "ft_l1"),
+         ("ft_tail", "ft_l1"), ("ft_tail_ref", "ft_l1_ref"), ("ft_tail_ref", "rife")]
+PAIR_KEYS = ["rapid_mae", "min_err", "edge_ratio", "f1"]
+
+
+def f1_of(x: np.ndarray) -> float:
+    tp, fp, fn = x.sum(axis=0)
+    return 2 * tp / (2 * tp + fp + fn) if tp + fp + fn else math.nan
+
+
+STAT = {"mean": lambda x: float(np.nanmean(x[:, 0])), "log": lambda x: float(np.nanmean(x[:, 0])), "f1": f1_of}
+
+
+def window_records(root: Path, m: str) -> dict:
+    """metric -> event -> {window_id: row}: frame means per window (log2 for ratios), summed top counts for F1."""
+    acc = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
+    for f in read_csv(root / m / "frames.csv"):
+        e, w = f["event_id"], f["window_id"]
+        for key in ("rapid_mae", "mae"):
+            acc[key][e][w].append(num(f[key]))
+        if f["kind"] == "cold_centred":
+            acc["min_err"][e][w].append(num(f["min_err"]))
+            if num(f["edge_ratio"]) == num(f["edge_ratio"]):
+                acc["edge_ratio"][e][w].append(math.log2(max(num(f["edge_ratio"]), 1e-3)))
+            acc["f1"][e][w].append([num(f[k]) for k in ("tp", "fp", "fn")])
+    for q in read_csv(root / m / "patches.csv"):
+        if q["kind"] == "cold_centred":
+            for key in ("curve_err", "peak_cool_err"):
+                acc[key][q["event_id"]][q["window_id"]].append(num(q[key]))
+    kinds = {k: kind for k, _, kind, _ in CI_METRICS}
+    return {key: {e: {w: (np.sum(v, axis=0) if kinds[key] == "f1" else [np.nanmean(v)]) for w, v in ws.items()}
+                  for e, ws in evs.items()} for key, evs in acc.items()}
+
+
+def as_arrays(recs: dict) -> dict:
+    return {e: np.array([recs[e][w] for w in sorted(recs[e])], dtype=float) for e in recs}
+
+
+def ci_tables(root: Path, methods: list[str], out: Path) -> None:
+    recs = {m: window_records(root, m) for m in methods}
+    rows = []
+    for m in methods:
+        cells = []
+        for key, _, kind, f in CI_METRICS:
+            pt, lo, hi = bootstrap_ci(as_arrays(recs[m][key]), STAT[kind])
+            pt, lo, hi = (2 ** v for v in (pt, lo, hi)) if kind == "log" else (pt, lo, hi)
+            cells.append(f"{f.format(pt)} [{f.format(lo)}, {f.format(hi)}]")
+        rows.append([NAMES.get(m, m)] + cells)
+    (out / "ci_table.md").write_text(markdown_table(["Method"] + [h for _, h, _, _ in CI_METRICS], rows), "utf-8")
+
+    rows = []
+    for a, b in [(a, b) for a, b in PAIRS if a in recs and b in recs]:
+        for key in PAIR_KEYS:
+            kind = next(k for kk, _, k, _ in CI_METRICS if kk == key)
+            ra, rb = recs[a][key], recs[b][key]
+            joint = {e: np.array([np.r_[ra[e][w], rb[e][w]] for w in sorted(set(ra[e]) & set(rb[e]))])
+                     for e in ra if e in rb}
+            d = len(next(iter(joint.values()))[0]) // 2
+            pt, lo, hi = bootstrap_ci(joint, lambda x, k=kind: STAT[k](x[:, :d]) - STAT[k](x[:, d:]))
+            label = "ratio" if kind == "log" else "difference"
+            pt, lo, hi = (2 ** v for v in (pt, lo, hi)) if kind == "log" else (pt, lo, hi)
+            null = 1.0 if kind == "log" else 0.0
+            rows.append([f"{NAMES.get(a, a)} vs {NAMES.get(b, b)}", key, label, f"{pt:+.3f}" if kind != "log" else f"{pt:.3f}",
+                         f"[{lo:.3f}, {hi:.3f}]", "yes" if lo > null or hi < null else "no"])
+    header = ["Comparison (A vs B)", "Metric", "A vs B as", "Estimate", "95% CI", "Real difference?"]
+    (out / "paired_differences.md").write_text(markdown_table(header, rows), "utf-8")
+
+
 # ---------------------------------------------------------------- figures
 def _style():
     plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.right": False,
@@ -206,7 +282,7 @@ def fig_training_tradeoff(out: Path) -> None:
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--split", default="validation", choices=["validation", "test"])
+    p.add_argument("--split", default="validation", choices=["train", "validation", "test"])
     args = p.parse_args(argv)
     root = reports_dir() / "eval" / args.split
     methods = methods_present(root)
@@ -217,6 +293,7 @@ def main(argv=None) -> int:
     results_table(root, methods, out)
     per_event_table(root, methods, out)
     failure_cases(root, methods, out)
+    ci_tables(root, methods, out)
     fig_per_k(root, methods, out)
     fig_cooling_curves(root, methods, out)
     if args.split == "validation":  # training curves are validation scores; never shown for test
