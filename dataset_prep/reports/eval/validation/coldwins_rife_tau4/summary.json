@@ -1,0 +1,36 @@
+{
+  "method": "coldwins_rife_tau4",
+  "split": "validation",
+  "overall": {
+    "mae": 0.6602801857691254,
+    "rmse": 1.3047221352598086,
+    "psnr": 40.88009706910815,
+    "ssim": 0.979182813214989,
+    "rapid_mae": 1.9084339808492103,
+    "td_error": 0.5137133894863342,
+    "min_err": 0.22927145579504588,
+    "p01_err": 0.014010020664760155,
+    "cold_iou": 0.9686183359980802,
+    "cooling_true": 0.011560890533048202,
+    "cooling_pred": 0.016489124259333382,
+    "cooling_err": 0.004928233726285183,
+    "cooling_abs_err": 0.05726427771154404,
+    "curve_err": 0.678000955733042,
+    "peak_cool_true": -0.7684149366880799,
+    "peak_cool_err": 0.22104744816859295,
+    "peak_cool_abs_err": 0.3722494993891988,
+    "precision": 0.6883066859185434,
+    "recall": 0.5857555891293009,
+    "f1": 0.632376163081488,
+    "cold_area_ratio": 1.0068000166066688,
+    "edge_ratio": 0.9025587477060177,
+    "n_events": 2,
+    "n_windows": 140,
+    "n_storm_windows": 140
+  },
+  "coverage": {
+    "n_patches": 560,
+    "n_windows": 140,
+    "n_windows_with_cold_centred": 140
+  }
+}

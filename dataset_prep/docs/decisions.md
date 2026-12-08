@@ -8,3 +8,6 @@
 - 2026-12-08 P2.T3: diagnostic compares coldest-spot error of each warped input, their pixelwise colder value, and RIFE's blend; it also reports how well mask x warps rebuilds RIFE's output.
 - 2026-12-08 P2.T4: cold IoU = overlap of predicted and true areas below 220 K (cold-centred patches); added to catch models that lower the coldest-spot error by inventing cold pixels.
 - 2026-12-08 P2.T5: refinement with the frames 10 min before and after, trained and scored only on windows with both; band 8 deferred (needs a new download for all 11 storms).
+- 2026-12-08 P2.T2: no tau qualified under the pre-set rule (best, tau 8, costs 0.12 K rapid MAE vs plain RIFE's 1.543 K; the limit was 0.05 K), so cold-wins is not adopted.
+- 2026-12-08 P2.T3: fine-tuned RIFE's warped frames are as cold as zero-shot's (+0.36/+0.52 vs +0.31/+0.44 K); its extra warming comes from the blend mask (+1.01 vs +0.42 K).
+- 2026-12-08 P2.T4: ft_tail_ref is the best model: coldest-spot error -1.05 K [-1.18, -0.96] vs ft_l1_ref at +0.04 K rapid MAE, with cold IoU and top F1 unchanged (no invented cold).
