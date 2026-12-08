@@ -3,3 +3,8 @@
 - 2026-12-07 P1.T4: jap_download.py read the fixed Japan area (JP01-04); switched to the Target area (R301-R304), the 2.5-min box JMA moves to follow typhoons.
 - 2026-12-07 P1.T5: blend, flow and zero-shot RIFE never train, so they are scored on all 7 train + validation storms; test storms stay locked.
 - 2026-12-07 P1.T6: CIs by moving-block bootstrap within each storm (12-window = 1 h blocks, 1,000 resamples, storms weighted equally); paired differences on shared windows; edge as a ratio of geometric means, top F1 from pooled counts.
+- 2026-12-08 P2.T1: fusion core mask from inputs only: below 220 K in I0 or I1, grown 8 px (storm motion over 10 min), Gaussian feather sigma 3 px; outer model = ft_l1_ref, the best trained model by validation rapid-change MAE.
+- 2026-12-08 P2.T2: cold-wins tau grid 0.5, 1, 2, 4, 8 K on zero-shot RIFE (validation); pick the tau with the smallest |coldest-spot error| among those within 0.05 K of plain RIFE's rapid MAE (ties: larger tau); the same tau is then applied unchanged to fine-tuned RIFE.
+- 2026-12-08 P2.T3: diagnostic compares coldest-spot error of each warped input, their pixelwise colder value, and RIFE's blend; it also reports how well mask x warps rebuilds RIFE's output.
+- 2026-12-08 P2.T4: cold IoU = overlap of predicted and true areas below 220 K (cold-centred patches); added to catch models that lower the coldest-spot error by inventing cold pixels.
+- 2026-12-08 P2.T5: refinement with the frames 10 min before and after, trained and scored only on windows with both; band 8 deferred (needs a new download for all 11 storms).
