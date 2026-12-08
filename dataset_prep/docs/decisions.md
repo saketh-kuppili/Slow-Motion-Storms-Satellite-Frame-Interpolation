@@ -1,0 +1,5 @@
+- 2026-12-07 P1.T2: test split locked behind FINAL_TEST=1 in load_index, replacing allow_test so there is one lock; validate and figures read the full index directly, since they check the dataset's structure, not results.
+- 2026-12-07 P1.T3: cold-tail loss = L1 between the sorted coldest 1% of pixels per patch, added to the Charbonnier L1 with lambda = 1 (similar size to L1 at a ~1 K core error); it ignores position, removing the double penalty. Best checkpoint still chosen by validation rapid-change MAE.
+- 2026-12-07 P1.T4: jap_download.py read the fixed Japan area (JP01-04); switched to the Target area (R301-R304), the 2.5-min box JMA moves to follow typhoons.
+- 2026-12-07 P1.T5: blend, flow and zero-shot RIFE never train, so they are scored on all 7 train + validation storms; test storms stay locked.
+- 2026-12-07 P1.T6: CIs by moving-block bootstrap within each storm (12-window = 1 h blocks, 1,000 resamples, storms weighted equally); paired differences on shared windows; edge as a ratio of geometric means, top F1 from pooled counts.
