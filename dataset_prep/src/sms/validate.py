@@ -12,7 +12,7 @@ import numpy as np
 from .acquire import read_csv, read_event_windows, read_manifest
 from .config import REPO_ROOT, SPLITS, frames_per_gap, from_portable, load_events, load_splits, manifest_dir, \
     reports_dir, split_of
-from .dataset import (core_indices, dataset_dir, denormalize, load_index, new_moments, normalize,
+from .dataset import (core_indices, dataset_dir, denormalize, read_full_index, new_moments, normalize,
                       shared_source_issues, std_of, temporal_separation_issues, update_moments)
 from .preprocess import (brightness_temperature, open_segment, read_frames, read_scan, read_segment,
                          read_segment_index, valid_mask)
@@ -29,7 +29,7 @@ CHECKS = ("segment_projection_and_grid", "raw_file_grid_reconfirmed", "core_timi
 
 def validate_dataset(cfg: dict) -> dict:
     """Recompute everything the index claims from the segment files and original downloads; report each check."""
-    windows, patches = load_index(allow_test=True)
+    windows, patches = read_full_index()
     meta = json.loads((dataset_dir() / "dataset_meta.json").read_text(encoding="utf-8"))
     win, cadence, usable = cfg["windows"], cfg["instrument"]["nominal_cadence_s"], cfg["quality"]["usable_dqf"]
     lo_phys, hi_phys = cfg["calibration"]["physical_range_K"]

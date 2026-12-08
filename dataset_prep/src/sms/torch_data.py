@@ -107,11 +107,11 @@ class StormWindows(_Dataset):
     """
 
     def __init__(self, split: str, *, target: str = "all", with_context: bool = True, augment: bool = False,
-                 seed: int = 0, allow_test: bool = False, events=None, kinds=None, cfg: dict | None = None):
+                 seed: int = 0, events=None, kinds=None, cfg: dict | None = None):
         if target not in TARGET_MODES:
             raise ValueError(f"target must be one of {TARGET_MODES}, not {target!r}")
         cfg = cfg or load_config()
-        windows, patches = load_index(split, allow_test=allow_test)
+        windows, patches = load_index(split)
         by_id = {w["window_id"]: w for w in windows}
         self.items = [(by_id[p["window_id"]], p) for p in patches
                       if p["window_id"] in by_id

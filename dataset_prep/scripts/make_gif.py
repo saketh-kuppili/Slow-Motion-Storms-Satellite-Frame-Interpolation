@@ -78,7 +78,7 @@ def main(argv=None) -> int:
     args = p.parse_args(argv)
 
     wid = choose_window(args.split, args.failure, args.window)
-    windows, patches = load_index(args.split, allow_test=args.split == "test")
+    windows, patches = load_index(args.split)
     w = next((x for x in windows if x["window_id"] == wid), None)
     if w is None:
         raise SystemExit(f"window {wid} is not in the {args.split} split")

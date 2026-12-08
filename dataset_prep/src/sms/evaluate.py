@@ -186,11 +186,36 @@ def aggregate(frames: list[dict], patches: list[dict]) -> dict:
     return {"overall": overall, "events": ev_list, "per_k": per_k}
 
 
+# ---------------------------------------------------------------- confidence intervals
+BLOCK_WINDOWS = 12   # 1 hour of window starts (every 5 min); neighbouring windows share frames
+N_BOOT = 1000
+
+
+def block_resample(n: int, rng: np.random.Generator, block: int = BLOCK_WINDOWS) -> np.ndarray:
+    """Indices 0..n-1 resampled as contiguous blocks (moving-block bootstrap), n of them."""
+    block = min(block, n)
+    starts = rng.integers(0, n - block + 1, size=-(-n // block))
+    return np.concatenate([np.arange(s, s + block) for s in starts])[:n]
+
+
+def bootstrap_ci(per_event: dict, stat, n_boot: int = N_BOOT, seed: int = 0) -> tuple[float, float, float]:
+    """Point estimate and 95% interval of the mean over events of stat(event's window records).
+
+    per_event maps an event to its window records in time order (an array, one row per window); blocks
+    are resampled within each event, so every storm still counts once.
+    """
+    rng = np.random.default_rng(seed)
+    point = float(np.mean([stat(r) for r in per_event.values()]))
+    boots = [np.mean([stat(r[block_resample(len(r), rng)]) for r in per_event.values()]) for _ in range(n_boot)]
+    lo, hi = np.percentile(boots, [2.5, 97.5])
+    return point, float(lo), float(hi)
+
+
 # ---------------------------------------------------------------- a whole split
 def evaluate_split(predict, split: str = "validation", *, events=None, limit: int | None = None,
-                   allow_test: bool = False, progress: bool = True) -> dict:
+                   progress: bool = True) -> dict:
     """Run predict on every (window, patch) of a split and score it; returns rows and the aggregate."""
-    windows, patches = load_index(split, allow_test=allow_test)
+    windows, patches = load_index(split)
     by_id = {w["window_id"]: w for w in windows}
     items = [(by_id[p["window_id"]], p) for p in patches
              if p["window_id"] in by_id and (events is None or p["event_id"] in events)]
@@ -263,7 +288,6 @@ def main(argv=None) -> int:
     run.add_argument("--limit", type=int, help="score only the first N patches (quick checks)")
     run.add_argument("--rife-dir")
     run.add_argument("--device", help='for rife: "mps" (Apple GPU), "cuda" or "cpu"; default is RIFE\'s own choice')
-    run.add_argument("--allow-test", action="store_true", help="only for the final evaluation after Dec 9")
     tab = sub.add_parser("table")
     tab.add_argument("--split", default="validation")
     args = p.parse_args(argv)
@@ -276,7 +300,7 @@ def main(argv=None) -> int:
     predict = get_method(args.method, args.rife_dir, args.device, args.checkpoint)
     name = args.name or (Path(args.checkpoint).parent.name if args.method == "ckpt" else args.method)
     t0 = time.time()
-    result = evaluate_split(predict, args.split, events=args.events, limit=args.limit, allow_test=args.allow_test)
+    result = evaluate_split(predict, args.split, events=args.events, limit=args.limit)
     out = save_result(result, args.split, name)
     o, c = result["overall"], result["coverage"]
     print(f"\n{name} on {args.split}: {c['n_patches']} patches in {time.time() - t0:.0f} s -> {out}")

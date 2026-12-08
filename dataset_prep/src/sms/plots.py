@@ -176,7 +176,7 @@ def plot_context_availability(events: list[dict], path: Path) -> Path:
 
 def make_figures(cfg: dict) -> list[Path]:
     """The figures used in the documents: calibration check, an 11-frame window, and the coverage pass/fail pair."""
-    from .dataset import load_index, read_sample
+    from .dataset import read_full_index, read_sample
 
     out, made, manifest = reports_dir() / "figures", [], read_manifest()
     for event in sorted({r["event_id"] for r in manifest if r["purpose"] == "calibration_reference"}):
@@ -190,7 +190,7 @@ def make_figures(cfg: dict) -> list[Path]:
             made.append(plot_calibration_difference(ours - ref["bt"], valid, ref["step"], out / f"{event}_calibration_diff.png",
                                                     title=f"{event}: our Planck inversion minus NOAA CMIP"))
 
-    windows, patches = load_index(allow_test=True)
+    windows, patches = read_full_index()
     both = [w for w in windows if w["ctx_before_available"] == "1" and w["ctx_after_available"] == "1"]
     if both:
         w = both[0]

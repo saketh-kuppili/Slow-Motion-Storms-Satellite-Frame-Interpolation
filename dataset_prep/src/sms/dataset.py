@@ -6,6 +6,7 @@ import datetime as dt
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 
 import numpy as np
@@ -359,16 +360,21 @@ def moment_summary(m: dict, lo: float, hi: float) -> dict:
 
 
 # ---------------------------------------------------------------- reading the dataset
-def load_index(split: str | None = None, allow_test: bool = False) -> tuple[list[dict], list[dict]]:
-    """Window and patch rows. Test rows are released only with allow_test=True (final evaluation)."""
+def read_full_index() -> tuple[list[dict], list[dict]]:
+    """Every window and patch row, test included: only for the pipeline's own index checks (validate, figures)."""
+    return read_csv(dataset_dir() / "windows.csv"), read_csv(dataset_dir() / "patches.csv")
+
+
+def load_index(split: str | None = None) -> tuple[list[dict], list[dict]]:
+    """Window and patch rows of one split (None: train + validation). Test rows need FINAL_TEST=1."""
     if split not in (None, *SPLITS):
         raise ValueError(f"unknown split {split!r}")
-    if split == "test" and not allow_test:
-        raise PermissionError("test windows are reserved for the final evaluation; pass allow_test=True")
-    windows, patches = read_csv(dataset_dir() / "windows.csv"), read_csv(dataset_dir() / "patches.csv")
+    if split == "test" and os.environ.get("FINAL_TEST") != "1":
+        raise PermissionError("test storms are locked until the final evaluation; set FINAL_TEST=1")
+    windows, patches = read_full_index()
 
     def keep(r):
-        return r["split"] == split if split else (allow_test or r["split"] != "test")
+        return r["split"] == split if split else r["split"] != "test"
     return [w for w in windows if keep(w)], [p for p in patches if keep(p)]
 
 
