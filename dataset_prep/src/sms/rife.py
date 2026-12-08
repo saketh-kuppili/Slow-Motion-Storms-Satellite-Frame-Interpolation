@@ -92,3 +92,65 @@ def rife_interp(model, I0_K: np.ndarray, I1_K: np.ndarray, t, scale: float = 1.0
     with torch.no_grad():
         out = rife_forward(model, x0.expand(n, -1, -1, -1), x1.expand(n, -1, -1, -1), torch.from_numpy(t).to(device))
     return (OFFSET_K + SCALE_K * out[:, 0].float().cpu().numpy()).astype(np.float32)
+
+
+def rife_parts(model, x0, x1, tk: float):
+    """RIFE's two warped inputs and blend mask for one time, all (1, 1, H, W), normalized, plus its output.
+
+    The flow network's outputs are captured with a forward hook during Model.inference, and the inputs are
+    rewarped with RIFE's own warp function. recon_err is how far mask-blending the rewarped frames is from
+    RIFE's own output: near 0 means the mask and warps are the whole story.
+    """
+    import torch
+    import torch.nn.functional as F
+    from model.warplayer import warp
+
+    H, W = x0.shape[-2:]
+    pad = (0, -W % PAD_MULTIPLE, 0, -H % PAD_MULTIPLE)
+    img0, img1 = F.pad(x0.repeat(1, 3, 1, 1), pad, mode="replicate"), F.pad(x1.repeat(1, 3, 1, 1), pad, mode="replicate")
+    captured = {}
+    hook = model.flownet.register_forward_hook(lambda mod, inp, out: captured.update(out=out))
+    try:
+        out = model.inference(img0, img1, float(tk), 1.0)
+    finally:
+        hook.remove()
+    flow_list, mask = captured["out"][0], captured["out"][1]
+    flow = flow_list[-1]
+    w0, w1 = warp(img0, flow[:, :2]), warp(img1, flow[:, 2:4])
+    crop = lambda a: a[:, :, :H, :W].mean(dim=1, keepdim=True)  # noqa: E731
+    # Versions differ in whether the returned mask is already a probability or still a logit: keep the
+    # reading that rebuilds RIFE's own output.
+    recon = {}
+    for M in (mask.clamp(0, 1), torch.sigmoid(mask)):
+        recon[float((crop(w0 * M + w1 * (1 - M)) - crop(out)).abs().max())] = M
+    recon_err = min(recon)
+    return crop(w0), crop(w1), recon[recon_err][:, :1, :H, :W], crop(out), recon_err
+
+
+def cold_wins_mask(M, I0w_K, I1w_K, tau: float):
+    """M' = M e^(-I0w/tau) / (M e^(-I0w/tau) + (1 - M) e^(-I1w/tau)), computed in log space.
+
+    Where the warped frames disagree, the colder one wins: a cold cloud top sits higher and hides what is
+    below it. Large tau gives back M; small tau picks the colder frame outright.
+    """
+    import torch
+
+    M = M.clamp(1e-6, 1 - 1e-6)
+    return torch.sigmoid(torch.log(M) - torch.log1p(-M) - (I0w_K - I1w_K) / tau)
+
+
+def coldwins_interp(model, I0_K: np.ndarray, I1_K: np.ndarray, t, tau: float) -> np.ndarray:
+    """RIFE with the cold-wins mask, in kelvin: (len(t), H, W)."""
+    import torch
+
+    device = _model_device(model)
+    x0 = torch.from_numpy((I0_K.astype(np.float32) - OFFSET_K) / SCALE_K)[None, None].to(device)
+    x1 = torch.from_numpy((I1_K.astype(np.float32) - OFFSET_K) / SCALE_K)[None, None].to(device)
+    out = []
+    with torch.no_grad():
+        for tk in np.asarray(t, dtype=np.float64):
+            w0, w1, M, _, _ = rife_parts(model, x0, x1, tk)
+            K0, K1 = OFFSET_K + SCALE_K * w0, OFFSET_K + SCALE_K * w1
+            Mp = cold_wins_mask(M, K0, K1, tau)
+            out.append((Mp * K0 + (1 - Mp) * K1)[0, 0].float().cpu().numpy())
+    return np.stack(out).astype(np.float32)
