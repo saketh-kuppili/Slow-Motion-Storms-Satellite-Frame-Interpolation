@@ -1,0 +1,35 @@
+{
+  "method": "flow",
+  "split": "train",
+  "overall": {
+    "mae": 0.6531099632565647,
+    "rmse": 1.1059150378922804,
+    "psnr": 42.63066042203655,
+    "ssim": 0.9798141557610712,
+    "rapid_mae": 1.6062070472349403,
+    "td_error": 0.40961048631183783,
+    "min_err": 1.2190005534481045,
+    "p01_err": 0.19726583325896266,
+    "cooling_true": 0.0013298475760493945,
+    "cooling_pred": 0.00857552125722952,
+    "cooling_err": 0.007245673681180125,
+    "cooling_abs_err": 0.06766404714141605,
+    "curve_err": 1.305465763352053,
+    "peak_cool_true": -1.029774754966928,
+    "peak_cool_err": 0.5857277138571206,
+    "peak_cool_abs_err": 0.6255610224425269,
+    "precision": 0.8057793693639376,
+    "recall": 0.4777068537336975,
+    "f1": 0.5921447375664151,
+    "cold_area_ratio": 0.9987557551850565,
+    "edge_ratio": 0.8685745010032208,
+    "n_events": 5,
+    "n_windows": 348,
+    "n_storm_windows": 348
+  },
+  "coverage": {
+    "n_patches": 1392,
+    "n_windows": 348,
+    "n_windows_with_cold_centred": 348
+  }
+}
