@@ -55,3 +55,8 @@
 | Fusion: zero-shot core + refinement (L1) vs RIFE zero-shot | cold_iou | difference | +0.000 | [0.000, 0.000] | yes |
 | Fusion: zero-shot core + refinement (L1) vs RIFE zero-shot | edge_ratio | ratio | 1.000 | [1.000, 1.000] | no |
 | Fusion: zero-shot core + refinement (L1) vs RIFE zero-shot | f1 | difference | +0.000 | [0.000, 0.000] | no |
+| Refinement (cold-tail) + neighbour frames vs Refinement (cold-tail), neighbour-frame windows | rapid_mae | difference | +0.010 | [0.008, 0.011] | yes |
+| Refinement (cold-tail) + neighbour frames vs Refinement (cold-tail), neighbour-frame windows | min_err | difference | +0.195 | [0.160, 0.249] | yes |
+| Refinement (cold-tail) + neighbour frames vs Refinement (cold-tail), neighbour-frame windows | cold_iou | difference | -0.000 | [-0.000, -0.000] | yes |
+| Refinement (cold-tail) + neighbour frames vs Refinement (cold-tail), neighbour-frame windows | edge_ratio | ratio | 0.992 | [0.992, 0.993] | yes |
+| Refinement (cold-tail) + neighbour frames vs Refinement (cold-tail), neighbour-frame windows | f1 | difference | -0.011 | [-0.020, 0.002] | no |

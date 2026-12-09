@@ -1,0 +1,24 @@
+{
+  "run": "ft_tail_ref_4f",
+  "best_epoch": 20,
+  "best_rapid_mae": 1.130009020022106,
+  "args": {
+    "run": "ft_tail_ref_4f",
+    "model": "refine",
+    "base": "rife",
+    "base_ckpt": "runs/ft_tail/best.pt",
+    "loss": "tail",
+    "rife_dir": "F:\\Downloads\\dup1\\Practical-RIFE",
+    "epochs": 20,
+    "batch_size": 8,
+    "lr": null,
+    "workers": 4,
+    "eval_every": 2,
+    "eval_limit": null,
+    "skip_initial_eval": false,
+    "device": "cuda",
+    "seed": 0,
+    "context": true,
+    "dry_run": false
+  }
+}

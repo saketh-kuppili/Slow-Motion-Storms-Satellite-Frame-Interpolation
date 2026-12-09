@@ -11,3 +11,6 @@
 - 2026-12-08 P2.T2: no tau qualified under the pre-set rule (best, tau 8, costs 0.12 K rapid MAE vs plain RIFE's 1.543 K; the limit was 0.05 K), so cold-wins is not adopted.
 - 2026-12-08 P2.T3: fine-tuned RIFE's warped frames are as cold as zero-shot's (+0.36/+0.52 vs +0.31/+0.44 K); its extra warming comes from the blend mask (+1.01 vs +0.42 K).
 - 2026-12-08 P2.T4: ft_tail_ref is the best model: coldest-spot error -1.05 K [-1.18, -0.96] vs ft_l1_ref at +0.04 K rapid MAE, with cold IoU and top F1 unchanged (no invented cold).
+- 2026-12-08 P3.T1: Himawari windows are R301 to R301 of the next timeline with R302-R304 hidden (t = 0.25, 0.5, 0.75); windows whose 5 scans are not on one grid are skipped; one cold-centred patch per window by the GOES rule; bootstrap blocks of 6 windows (1 h).
+- 2026-12-08 P3.T2: H2 not supported here: on the same 132 validation windows, 4-frame refinement vs 2-frame: rapid MAE 1.130 vs 1.120 K, coldest-spot error +0.199 vs +0.004 K.
+- 2026-12-08 P3.T3: frozen before the test run. Final methods: blend, flow, zero-shot RIFE, the 4 original fine-tuned runs, ft_tail, ft_tail_ref, fusion_ft_l1_ref, ft_tail_ref_4f and its 2-frame baseline on the same windows. Cold-wins excluded (not adopted). Checkpoint SHA-256 hashes in reports/final/checkpoint_hashes.txt.
