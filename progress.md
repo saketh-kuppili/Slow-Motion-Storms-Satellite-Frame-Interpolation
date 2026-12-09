@@ -108,6 +108,7 @@ Test storms (4, including the GOES-19 storm; never seen during development; pair
 
 - Cold-tail vs previous best: core −1.06 K [−1.20, −0.96] for +0.04 K [0.036, 0.049] rapid MAE, the same as validation (−1.05 K, +0.04 K); top F1 +0.049 [0.038, 0.063].
 - Cold-tail vs zero-shot RIFE: better on both, rapid MAE −0.48 K [−0.50, −0.45] and core −0.37 K [−0.42, −0.33].
+- Storm by storm: cold-tail + refinement has the smallest core error of all methods and lower rapid MAE than zero-shot RIFE in 4 of 4 test storms (6 of 6 held-out storms); Milton (E09) reaches −0.000 K.
 - Every earlier pattern repeats on test: flow wins pixels while RIFE keeps the core; fine-tuning warms the core (+0.73 K [0.64, 0.85]); the cold-weighted loss does nothing (+0.007 K [−0.005, 0.011]); fusion's core equals zero-shot RIFE's.
 
 Himawari-9 (3 typhoons, 43 windows, 95% CIs): cold-tail + refinement vs zero-shot RIFE: core −0.25 K [−0.34, −0.16], rapid MAE −0.35 K [−0.36, −0.34]; vs previous best: core −0.52 K [−0.54, −0.32] for +0.02 K [0.018, 0.028].
@@ -124,7 +125,7 @@ H2 (extra frames), same windows: core +0.195 K [0.160, 0.249] worse on validatio
 On four held-out GOES storms and three Himawari-9 typhoons the models never saw, standard metrics and storm metrics keep ranking methods differently, and fine-tuning on a pixel loss keeps warming the storm core. A position-free cold-tail loss repeats its validation gain almost exactly on test (core −1.06 K at +0.04 K rapid MAE) and carries over to a new satellite; it trades some overshooting-top precision for recall.
 
 **Next**
-- Check the GOES-19 storm (G01) row in `reports/final/test/per_event.md`: does the pattern hold on the new satellite?
+- Done. GOES-19 storm G01 (models trained on GOES-16 only): cold-tail + refinement core +0.25 K vs +1.68 K for the previous best and +0.72 K for zero-shot RIFE, at 1.56 vs 1.51 K rapid MAE. The pattern holds on the new satellite.
 
 ---
 
@@ -132,7 +133,7 @@ On four held-out GOES storms and three Himawari-9 typhoons the models never saw,
 
 **Question.** Can frame interpolation recover the nine 1-minute GOES infrared frames between two images 10 minutes apart, without losing the storm features forecasters use? We scored every method twice: with standard image metrics, and with storm metrics (coldest-spot error, cold-area overlap, edge sharpness, overshooting-top agreement, cooling rate) fixed in a written spec before any results.
 
-**Finding 1: standard metrics and storm metrics disagree.** On all 7 development storms, optical flow had the lowest pixel error while zero-shot RIFE kept the coldest spot at less than half the warming (7 of 7 storms, sign test p = 0.016). The same split appears on the 4 test storms and on Himawari-9 typhoons.
+**Finding 1: standard metrics and storm metrics disagree.** On all 7 development storms, optical flow had the lowest pixel error while zero-shot RIFE kept the coldest spot at less than half the warming (7 of 7 storms). Adding the 4 test storms it holds in 11 of 11 (sign test p ≈ 0.001), including a GOES-19 storm the models were never trained on, and on Himawari-9 typhoons.
 
 **Finding 2: fine-tuning on a pixel loss warms the storm core.** It lowers rapid-change error by 0.40 K but warms the core by 0.59 K (95% CI 0.52–0.67) on validation, and by 0.73 K (CI 0.64–0.85) on held-out test storms. A diagnostic locates the cause: fine-tuned RIFE warps the cold spot as well as zero-shot RIFE does, but its learned blend averages two slightly misaligned cold spots. This is the double penalty: a pixel loss punishes a misplaced cold spot twice, so smearing is the safe answer. Weighting cold pixels more does not help, since it scales both penalties.
 
