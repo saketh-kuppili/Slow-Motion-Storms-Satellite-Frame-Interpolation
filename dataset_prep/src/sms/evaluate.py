@@ -219,7 +219,8 @@ def block_resample(n: int, rng: np.random.Generator, block: int = BLOCK_WINDOWS)
     return np.concatenate([np.arange(s, s + block) for s in starts])[:n]
 
 
-def bootstrap_ci(per_event: dict, stat, n_boot: int = N_BOOT, seed: int = 0) -> tuple[float, float, float]:
+def bootstrap_ci(per_event: dict, stat, n_boot: int = N_BOOT, seed: int = 0,
+                 block: int = BLOCK_WINDOWS) -> tuple[float, float, float]:
     """Point estimate and 95% interval of the mean over events of stat(event's window records).
 
     per_event maps an event to its window records in time order (an array, one row per window); blocks
@@ -227,7 +228,7 @@ def bootstrap_ci(per_event: dict, stat, n_boot: int = N_BOOT, seed: int = 0) -> 
     """
     rng = np.random.default_rng(seed)
     point = float(np.mean([stat(r) for r in per_event.values()]))
-    boots = [np.mean([stat(r[block_resample(len(r), rng)]) for r in per_event.values()]) for _ in range(n_boot)]
+    boots = [np.mean([stat(r[block_resample(len(r), rng, block)]) for r in per_event.values()]) for _ in range(n_boot)]
     lo, hi = np.percentile(boots, [2.5, 97.5])
     return point, float(lo), float(hi)
 

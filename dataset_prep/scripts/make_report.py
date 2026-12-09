@@ -153,6 +153,7 @@ PAIRS = [("flow", "blend"), ("rife", "flow"), ("ft_l1", "rife"), ("ft_cold", "ft
          ("ft_tail", "ft_l1"), ("ft_tail", "rife"), ("ft_tail_ref", "ft_l1_ref"), ("ft_tail_ref", "rife"),
          ("fusion_ft_l1_ref", "ft_l1_ref"), ("fusion_ft_l1_ref", "rife"),
          ("ft_tail_ref_4f", "ft_tail_ref_ctx")]  # H2: four frames vs two, both on windows with neighbour frames
+BLOCK = 12  # 1 hour of windows: 12 on GOES (a window every 5 min), 6 on Himawari (every 10 min); set in main()
 PAIR_KEYS = ["rapid_mae", "min_err", "cold_iou", "edge_ratio", "f1"]
 
 
@@ -196,7 +197,7 @@ def ci_tables(root: Path, methods: list[str], out: Path) -> None:
     for m in methods:
         cells = []
         for key, _, kind, f in CI_METRICS:
-            pt, lo, hi = bootstrap_ci(as_arrays(recs[m][key]), STAT[kind])
+            pt, lo, hi = bootstrap_ci(as_arrays(recs[m][key]), STAT[kind], block=BLOCK)
             pt, lo, hi = (2 ** v for v in (pt, lo, hi)) if kind == "log" else (pt, lo, hi)
             cells.append(f"{f.format(pt)} [{f.format(lo)}, {f.format(hi)}]")
         rows.append([NAMES.get(m, m)] + cells)
@@ -210,7 +211,7 @@ def ci_tables(root: Path, methods: list[str], out: Path) -> None:
             joint = {e: np.array([np.r_[ra[e][w], rb[e][w]] for w in sorted(set(ra[e]) & set(rb[e]))])
                      for e in ra if e in rb}
             d = len(next(iter(joint.values()))[0]) // 2
-            pt, lo, hi = bootstrap_ci(joint, lambda x, k=kind: STAT[k](x[:, :d]) - STAT[k](x[:, d:]))
+            pt, lo, hi = bootstrap_ci(joint, lambda x, k=kind: STAT[k](x[:, :d]) - STAT[k](x[:, d:]), block=BLOCK)
             label = "ratio" if kind == "log" else "difference"
             pt, lo, hi = (2 ** v for v in (pt, lo, hi)) if kind == "log" else (pt, lo, hi)
             null = 1.0 if kind == "log" else 0.0
@@ -281,9 +282,10 @@ def fig_core_error(root: Path, methods: list[str], out: Path) -> None:
     fig, ax = plt.subplots(figsize=(6.4, 4.2))
     for m in [m for m in methods if m in FINAL_METHODS] or methods:
         recs = window_records(root, m)
-        x, xlo, xhi = bootstrap_ci(as_arrays(recs["rapid_mae"]), STAT["mean"], n_boot=300)
-        y, ylo, yhi = bootstrap_ci(as_arrays(recs["min_err"]), STAT["mean"], n_boot=300)
-        ax.errorbar(x, y, xerr=[[x - xlo], [xhi - x]], yerr=[[y - ylo], [yhi - y]], fmt="o", ms=5, capsize=2,
+        x, xlo, xhi = bootstrap_ci(as_arrays(recs["rapid_mae"]), STAT["mean"], n_boot=300, block=BLOCK)
+        y, ylo, yhi = bootstrap_ci(as_arrays(recs["min_err"]), STAT["mean"], n_boot=300, block=BLOCK)
+        ax.errorbar(x, y, xerr=[[max(x - xlo, 0)], [max(xhi - x, 0)]], yerr=[[max(y - ylo, 0)], [max(yhi - y, 0)]],
+                    fmt="o", ms=5, capsize=2,
                     color=COLORS.get(m, "#333333"), label=NAMES.get(m, m))
     ax.axhline(0, color="#666", lw=0.8, ls="--")
     ax.set(xlabel="rapid-change MAE (K), lower is better", ylabel="coldest-spot error (K), 0 is best",
@@ -338,6 +340,8 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--split", default="validation", choices=["train", "validation", "test", "himawari"])
     args = p.parse_args(argv)
+    global BLOCK
+    BLOCK = 6 if args.split == "himawari" else 12
     root = reports_dir() / "eval" / args.split
     methods = methods_present(root)
     if not methods:
