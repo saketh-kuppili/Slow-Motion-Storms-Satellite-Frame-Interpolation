@@ -1,4 +1,4 @@
-# Slow-Motion Storms: data pipeline (Phases 1–4)
+# Slow-Motion Storms: data pipeline and evaluation
 
 Code and documentation for the **data milestone** of a research project on temporal
 interpolation of geostationary infrared imagery. Given two GOES-East ABI Band 13
@@ -22,7 +22,9 @@ those phases need.
    - reversible normalisation;
    - an independent validator.
 
-Models, training and evaluation (Phase 5 onward) are deliberately **not** part of this code.
+5. **Phase 5, models and evaluation** (added later): metrics, baselines, zero-shot and fine-tuned RIFE,
+   the cold-tail loss, Himawari-9 scoring and the final report. The results and how to reproduce them
+   are in the [top-level README](../README.md) and [`../progress.md`](../progress.md).
 
 **Status.** All four phases have been run on the full dataset:
 
@@ -44,7 +46,9 @@ configs/
 src/sms/                   the pipeline package: five core modules + cli + plots (see "Modules")
 scripts/select_events.py   one-time event selection (results committed in data/manifest/)
 extensions/himawari/       exploratory Himawari-9 cadence check (not part of the dataset)
-tests/                     pytest suite: one file per core module + a synthetic end-to-end build
+src/sms/ (Phase 5)         metrics, baselines, rife, models, train, evaluate, himawari, torch_data
+scripts/ (Phase 5)         check_cold_cores, check_science_metrics, diagnose_blend, make_report, make_gif
+tests/                     pytest suite: one file per core module + a synthetic end-to-end build + Phase 5 tests
 data/
   manifest/                committed: file manifest with SHA-256, event windows, tracks, verification
   sample/                  committed: four real NOAA files (1.4 MB) used by the tests
@@ -57,7 +61,8 @@ docs/
   archive/                 local only (git-ignored): earlier comprehensive documents
 backup/                    local only (git-ignored): the implementation before consolidation
 CLAUDE.md                  project conventions, including the documentation standard
-noaa_download.py, jap_download.py   the original exploratory scripts (kept unchanged)
+noaa_download.py           the original exploratory GOES script (kept unchanged; replaced by acquire.py)
+jap_download.py            Himawari-9 Target-area downloader (rewritten in Phase 5 for typhoons)
 ```
 
 ## Installation
@@ -79,7 +84,7 @@ If the repository sits on a slow drive (for example `/mnt/c` under WSL), set
 ## Running the pipeline
 
 ```bash
-pytest                                # 50 tests; uses only the committed sample, no network
+pytest                                # uses only the committed sample and saved results, no network
 
 sms spec                              # Phase 1: check the specification
 python scripts/select_events.py tracks --include-backups   # Phase 2 (once): windows + tracks from HURDAT2 / SPC
@@ -108,9 +113,10 @@ This fetches 4,313 Band 13 files, 1.65 GB raw. The calibrated segments add 2.52 
 G01 was selected by `python scripts/select_events.py rank-days --first 2025-04-08 --last 2026-11-22` and then
 verified; the rule is decision D-014 in `docs/decisions.md`.
 
-**Himawari (exploratory).** `python extensions/himawari/hsd_cadence.py` measures the AHI
-observation cadence from real file headers. It finds 3 hidden frames per 10-minute gap,
-so Himawari does not meet the dataset specification.
+**Himawari.** `python extensions/himawari/hsd_cadence.py` measures the AHI cadence: 3 hidden
+frames per 10-minute gap, so Himawari is not part of the training dataset. Phase 5 instead scores the
+GOES-trained models unchanged on Himawari-9 Target-area typhoons (`python -m sms.himawari`), at
+t = 0.25, 0.5 and 0.75.
 
 ## Modules
 
@@ -169,8 +175,9 @@ which git ignores.
 These are public data. Only the four sample files in `data/sample/` are redistributed.
 No third-party source code is vendored in this repository. The fixed-grid navigation
 and HSD header layout are implemented from the official documentation cited in the PDFs.
-`noaa_download.py` and `jap_download.py` are the project's original exploratory scripts,
-retained unchanged.
+`noaa_download.py` is the project's original exploratory script, retained unchanged.
+`jap_download.py` started as one too; in Phase 5 it was rewritten to download the Himawari-9
+Target area, which follows typhoons.
 
 ## Licence
 
