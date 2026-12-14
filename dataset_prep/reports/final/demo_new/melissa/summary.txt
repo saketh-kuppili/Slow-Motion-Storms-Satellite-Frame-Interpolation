@@ -1,0 +1,3 @@
+melissa: window melissa_M1_1620 (goes19 M1), mean change 2.79 K
+Baseline (L1): coldest-spot error +1.89 K, MAE 0.37 K
+Ours (cold-tail): coldest-spot error +0.89 K, MAE 0.40 K

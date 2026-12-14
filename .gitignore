@@ -1,42 +1,23 @@
-Practical-RIFE/
+# Python
 .venv/
 __pycache__/
+*.egg-info/
 .DS_Store
+
+# Satellite data (rebuilt by the pipeline; see README)
 *.nc
 dataset_prep/data/raw/
 dataset_prep/data/processed/
-dataset_prep/runs/
-
-dataset_prep/runs/
-Practical-RIFE/
-.venv/
-__pycache__/
-*.nc
-dataset_prep/data/raw/
-dataset_prep/data/processed/
-
-Practical-RIFE/
 data_himawari/
-runs/
-dataset_prep/runs/
-dataset_prep/data/raw/
-dataset_prep/data/processed/
-.venv/
-dataset_prep/.venv/
-__pycache__/
-*.egg-info/
-*.nc
-/CLAUDE.md
 
+# Third-party code and weights (download separately; see README)
 Practical-RIFE/
-data_himawari/
-runs/
-dataset_prep/runs/
-dataset_prep/data/raw/
-dataset_prep/data/processed/
-.venv/
-dataset_prep/.venv/
-__pycache__/
-*.egg-info/
-*.nc
+
+# Checkpoints: each run's best.pt is in git; the last epoch and the dry run are not
+dataset_prep/runs/*/last.pt
+dataset_prep/runs/smoke/
+
+# Working notes
+progress.md
 /CLAUDE.md
+dataset_prep/docs/

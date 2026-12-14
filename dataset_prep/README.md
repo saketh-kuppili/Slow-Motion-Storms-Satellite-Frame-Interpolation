@@ -24,7 +24,7 @@ those phases need.
 
 5. **Phase 5, models and evaluation** (added later): metrics, baselines, zero-shot and fine-tuned RIFE,
    the cold-tail loss, Himawari-9 scoring and the final report. The results and how to reproduce them
-   are in the [top-level README](../README.md) and [`../progress.md`](../progress.md).
+   are in the [top-level README](../README.md).
 
 **Status.** All four phases have been run on the full dataset:
 
@@ -32,8 +32,7 @@ those phases need.
 - train, validation and test splits of 5, 2 and 4 events, with one GOES-19 test storm;
 - every independent validation check passed.
 
-See [`reports/dataset/final_summary.md`](reports/dataset/final_summary.md),
-[`docs/data_card.md`](docs/data_card.md) and [`docs/decisions.md`](docs/decisions.md).
+See [`reports/dataset/final_summary.md`](reports/dataset/final_summary.md).
 
 ## Repository layout
 
@@ -54,11 +53,6 @@ data/
   sample/                  committed: four real NOAA files (1.4 MB) used by the tests
   raw/, processed/         git-ignored: downloads, calibrated segments, dataset index
 reports/                   generated reports and figures (full-dataset results)
-docs/
-  pdf/                     the four academic documents (compiled)
-  latex/                   their LaTeX sources, shared preamble and bibliography
-  decisions.md, data_card.md
-  archive/                 local only (git-ignored): earlier comprehensive documents
 backup/                    local only (git-ignored): the implementation before consolidation
 CLAUDE.md                  project conventions, including the documentation standard
 noaa_download.py           the original exploratory GOES script (kept unchanged; replaced by acquire.py)
@@ -111,7 +105,7 @@ This fetches 4,313 Band 13 files, 1.65 GB raw. The calibrated segments add 2.52 
 0.58 MB per frame.
 
 G01 was selected by `python scripts/select_events.py rank-days --first 2025-04-08 --last 2026-11-22` and then
-verified; the rule is decision D-014 in `docs/decisions.md`.
+verified with the same coverage check as the other storms.
 
 **Himawari.** `python extensions/himawari/hsd_cadence.py` measures the AHI cadence: 3 hidden
 frames per 10-minute gap, so Himawari is not part of the training dataset. Phase 5 instead scores the
@@ -149,21 +143,6 @@ leakage arguments) are in the study PDFs, not in the source comments.
 | `data/processed/dataset/` | `windows.csv`, `patches.csv`, `dataset_meta.json` (an index; patches are never copied) | no |
 | `reports/` | Phase 1 spec, preprocessing reports, dataset summary and validation, figures | yes |
 
-## Documentation
-
-The four PDFs in `docs/pdf/` are concise study notes, 6–9 pages each, one per phase.
-Each explains the science, the code and the design decisions, and ends with presentation
-questions and answers. The documentation standard is recorded in [`CLAUDE.md`](CLAUDE.md).
-
-- `01_Research_Foundations.pdf`
-- `02_Satellite_Data_Acquisition.pdf`
-- `03_Calibration_and_Preprocessing.pdf`
-- `04_Dataset_Construction.pdf`
-
-`make docs` rebuilds them from `docs/latex/`, which needs TeX Live with `latexmk` and `biber`.
-The earlier comprehensive versions (41–58 pages) are archived locally under `docs/archive/`,
-which git ignores.
-
 ## Data sources and attribution
 
 - GOES-16/19 ABI L1b and L2 CMIP files: NOAA, via the NOAA Open Data Dissemination
@@ -179,7 +158,3 @@ and HSD header layout are implemented from the official documentation cited in t
 `jap_download.py` started as one too; in Phase 5 it was rewritten to download the Himawari-9
 Target area, which follows typhoons.
 
-## Licence
-
-No licence has been chosen yet. Add a `LICENSE` file before publishing if others should
-be allowed to reuse the code.

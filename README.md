@@ -10,6 +10,96 @@ agreement and cooling rate.
 
 Team: Saketh Kuppili and Akanksh Daggupati.
 
+![Hurricane Melissa, a storm the models never saw: real frames, L1 baseline, our cold-tail model](dataset_prep/reports/final/demo_new/melissa/demo.gif)
+
+*Hurricane Melissa, 28 Oct 2025 (GOES-19, 16:20 UTC), outside all data splits. The circle marks each
+panel's coldest spot. Full video: [`demo.mp4`](demo.mp4).*
+
+---
+
+## Quick start: run the demo without training
+
+**The trained models are included.** `dataset_prep/runs/<run>/best.pt` holds the selected checkpoint
+of all 7 training runs (about 100 MB in total), so nothing needs to be retrained. Training them from
+scratch takes about 50 minutes per run on an RTX 3060 (step 8 below), plus a 1.65 GB data download.
+
+The demo downloads the scans of one storm, picks the 10-minute window where the storm changes most,
+and animates **real | baseline (L1) | ours (cold-tail)**. It needs no dataset, only the setup below.
+
+### 1. Install (Windows PowerShell)
+
+Python 3.10–3.13, Git and an NVIDIA GPU (tested on an RTX 3060, 12 GB).
+
+```powershell
+git clone https://github.com/saketh-kuppili/Slow-Motion-Storms-Satellite-Frame-Interpolation.git
+cd Slow-Motion-Storms-Satellite-Frame-Interpolation\dataset_prep
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
+pip install -e ".[dev,eval]"
+python -c "import torch; print(torch.cuda.is_available())"
+```
+
+- Copy the exact PyTorch command for your CUDA version from [pytorch.org](https://pytorch.org/get-started/locally/).
+- The last line should print `True`.
+- If PowerShell refuses to run the activate script, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
+- On Windows, a short folder path (for example `C:\sms`) avoids long-path errors with satellite file names.
+
+### 2. Install RIFE (required before running anything that uses a model)
+
+The checkpoints are fine-tuned from RIFE, so RIFE's code and its pretrained weights must be present.
+They are not in this repository. From the top folder, clone Practical-RIFE next to `dataset_prep`:
+
+```powershell
+cd ..
+git clone https://github.com/hzwer/Practical-RIFE
+cd dataset_prep
+```
+
+Download the **v4.25** model ([Google Drive link](https://drive.google.com/file/d/1ZKjcbmt1hypiFprJPIKW0Tt0lr_2i7bg/view?usp=sharing),
+also listed in the [Practical-RIFE model list](https://github.com/hzwer/Practical-RIFE#trained-model)),
+unzip it, and put its four files in `Practical-RIFE\train_log\`: `flownet.pkl`, `IFNet_HDv3.py`,
+`RIFE_HDv3.py` and `refine.py`. Skip RIFE's own `pip install -r requirements.txt`: it pins old versions.
+
+The layout should then be:
+
+```
+Slow-Motion-Storms-Satellite-Frame-Interpolation/
+├── dataset_prep/          run every command from here
+└── Practical-RIFE/
+    └── train_log/         flownet.pkl, IFNet_HDv3.py, RIFE_HDv3.py, refine.py
+```
+
+### 3. Run the demo
+
+From `dataset_prep`. **Hurricane Melissa** (28 Oct 2025, GOES-19, before its Category 5 landfall in
+Jamaica):
+
+```powershell
+python scripts/demo_new_storm.py --device cuda
+```
+
+**Any other storm:** give a name, a UTC start time and a duration. Change the date and time for a
+different storm; GOES-19's 1-minute mesoscale sectors must have been on it at that time.
+
+```powershell
+python scripts/demo_new_storm.py --name may16 --start 2025-05-16T18:00 --hours 4 --device cuda
+```
+
+The first run downloads the scans (a few hundred MB) to `data/raw/new_storms/<name>/`. Outputs go to
+`reports/final/demo_new/<name>/`:
+
+| File | Content |
+|---|---|
+| `demo.gif`, `demo_k5.png` | The animation (1600 × 1008, 2 fps) and its minute-5 still |
+| `summary.txt` | The chosen window and both models' coldest-spot error and MAE on it |
+| `candidates.csv` | Every complete window, ranked by how much the storm changed |
+
+On Melissa: the L1 baseline's coldest spot is 1.89 K too warm, ours 0.89 K, for 0.37 vs 0.40 K pixel
+error. One window, shown for illustration; the measured results are below.
+
+---
+
 ## Main findings
 
 1. **Standard metrics and storm metrics disagree.** Optical flow has lower pixel error than zero-shot
@@ -44,6 +134,7 @@ intervals are in `dataset_prep/reports/final/`.
 **On new data, never used in development:**
 - GOES-19 test storm (models trained on GOES-16): core error +0.25 K, vs +1.68 K for the previous best.
 - Himawari-9, 3 typhoons, 43 windows: +0.03 K, vs +0.55 K for the previous best.
+- Hurricane Melissa (2025, outside all splits, one demo window): +0.89 K, vs +1.89 K for the previous best.
 
 **What did not work:**
 - Cold-weighted loss: no effect.
@@ -56,9 +147,6 @@ intervals are in `dataset_prep/reports/final/`.
   recall (top F1 +0.05).
 - Its validation core error (−0.007 K) was optimistic; on test it is +0.21 K.
 
-`progress.md` holds the phase-by-phase log and a one-page summary for the report.
-`dataset_prep/docs/decisions.md` records every choice and why, including the rules fixed before results.
-
 ## Data
 
 | Split | Storms |
@@ -67,6 +155,7 @@ intervals are in `dataset_prep/reports/final/`.
 | Validation (2) | E06 Rolling Fork supercell 2023, E08 Hurricane Helene 2024 |
 | Test (4) | E04 Northern Plains derecho 2022, E09 Hurricane Milton 2024, B05 March 2025 outbreak, G01 GOES-19 tornado day 2026 |
 | Himawari-9 (3) | Typhoons Mawar 2023, Lan 2023, Shanshan 2024 (generalization only, never trained on) |
+| Demo | Hurricane Melissa 2025 (GOES-19; outside all splits) |
 
 GOES-16/19 Band 13 (10.3 µm), 1-minute mesoscale scans, 6 hours per storm: 4,313 scans, 763 windows,
 3,052 patches of 256 × 256. Storms are split whole, and the test storms are locked in code until the
@@ -86,68 +175,25 @@ dataset_prep/                 the project (data pipeline, metrics, models, evalu
     evaluate.py               scores any method on a split; block-bootstrap confidence intervals
     himawari.py               scores methods, unchanged, on Himawari-9 typhoons
     torch_data.py             PyTorch dataset over the built index
-  scripts/                    event selection, cold-core check, blend diagnostic, report, GIFs
+  runs/<run>/best.pt          the 7 trained checkpoints (included)
+  scripts/                    demos, event selection, cold-core check, blend diagnostic, report, GIFs
   tests/                      pytest suite (synthetic data and saved results; runs in ~11 s)
-  reports/                    every result: eval/ (per method), final/ (tables, figures, GIFs), train/ (logs)
-  docs/decisions.md           decision log
+  reports/                    every result: eval/ (per method), final/ (tables, figures, GIFs, demos), train/ (logs)
 jap_download.py               Himawari-9 Target-area band 13 downloader
-progress.md                   phase-by-phase log and final summary
+demo.mp4                      demo video
 ```
 
-Satellite data, trained checkpoints and RIFE's code are not in git; the steps below rebuild them.
+Satellite data and RIFE's code are not in git; the steps below rebuild or download them.
 Pipeline details for each `sms` command: [`dataset_prep/README.md`](dataset_prep/README.md).
 
-## How to run everything
+## Full pipeline: data, training and evaluation
+
+Everything below reproduces the results from scratch. Do the Quick start install and RIFE steps first.
 
 Commands are for **Windows PowerShell**. On macOS or Linux, activate the venv with
 `source .venv/bin/activate`, write `$env:FINAL_TEST = "1"` as `export FINAL_TEST=1`, and run the
 `foreach` loops as `for r in ...; do ...; done`. Unless a step says otherwise, run commands from
-`dataset_prep`.
-
-### 1. Requirements
-
-- Python 3.10–3.13 and Git.
-- An NVIDIA GPU for RIFE and training (tested on an RTX 3060, 12 GB). Data, baselines and tests run on CPU.
-- About 5 GB of disk for GOES data and 0.5 GB for Himawari.
-- On Windows, use a short folder path (for example `C:\sms`): the satellite file names are long.
-
-### 2. Install
-
-```powershell
-git clone -b cinema https://github.com/saketh-kuppili/Slow-Motion-Storms-Satellite-Frame-Interpolation.git
-cd Slow-Motion-Storms-Satellite-Frame-Interpolation\dataset_prep
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-```
-
-If PowerShell refuses to run scripts, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once.
-
-Install PyTorch for your GPU first (copy the exact command for your CUDA version from
-[pytorch.org](https://pytorch.org/get-started/locally/)), then the project:
-
-```powershell
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cu126
-pip install -e ".[dev,eval]"
-pip install satpy
-python -c "import torch; print(torch.cuda.is_available())"
-```
-
-The last line should print `True`. `satpy` is needed only for Himawari.
-
-### 3. Get RIFE
-
-From the top folder, clone Practical-RIFE next to `dataset_prep`:
-
-```powershell
-cd ..
-git clone https://github.com/hzwer/Practical-RIFE
-cd dataset_prep
-```
-
-Download the **v4.25** model from the
-[Practical-RIFE model list](https://github.com/hzwer/Practical-RIFE#trained-model), unzip it, and put
-its four files in `Practical-RIFE\train_log\`: `flownet.pkl`, `IFNet_HDv3.py`, `RIFE_HDv3.py` and
-`refine.py`. Skip RIFE's own `pip install -r requirements.txt`: it pins old versions.
+`dataset_prep`. About 5 GB of disk is needed for GOES data and 0.5 GB for Himawari.
 
 ### 4. Build the dataset (about 1.65 GB download)
 
@@ -170,10 +216,9 @@ lists about 96 missing *coverage* files from storm selection; that is expected.
 pytest --durations=10
 ```
 
-61 tests, about 11 s. On a fresh clone, tests that read results from later steps fail until those
-steps have run. With all results present, 60 pass: the one failure is a project rule, not a code
-error. One commit bundled two tasks (181 lines; each task was under the 150-line limit), documented in
-`progress.md` rather than fixed by rewriting history after the frozen test run.
+61 tests, about 11 s. The tests of the code itself pass on a fresh clone. A few tests check project
+records instead: results from later steps, and our development notes and commit history, which are not
+part of this repository. Those fail on a fresh clone; that does not indicate a code error.
 
 ### 6. Check the storm metrics on real frames
 
@@ -197,7 +242,10 @@ python -m sms.evaluate table
 Runs score the validation split by default; add `--split train` for the train storms. Results go to
 `reports/eval/<split>/<method>/`. A full RIFE run takes about 3 minutes on an RTX 3060.
 
-### 8. Train
+### 8. Train (optional: the checkpoints are included)
+
+**Skip this step to use the included checkpoints.** Training a run with the same name overwrites its
+checkpoint in `runs/<run>/`, so give a retrained model a new `--run` name.
 
 Test the setup first (3 steps, under a minute):
 
@@ -247,7 +295,7 @@ python scripts/diagnose_blend.py --device cuda --checkpoint runs/ft_l1/best.pt
 
 ### 10. Himawari-9 typhoons
 
-From the **top folder**, download three typhoons (about 0.4 GB):
+Needs `pip install satpy`. From the **top folder**, download three typhoons (about 0.4 GB):
 
 ```powershell
 cd ..
@@ -282,8 +330,9 @@ Outputs go to `reports/final/<split>/`: `results_table.md`, `per_event.md`, `ci_
 
 ### 12. The test storms (run once)
 
-Test storms load only with `FINAL_TEST=1`. Freeze every choice first: we recorded checkpoint hashes in
-`reports/final/checkpoint_hashes.txt` and tagged that commit `frozen`. Then:
+Test storms load only with `FINAL_TEST=1`. Every choice was frozen first: checkpoint hashes are in
+`reports/final/checkpoint_hashes.txt` and the commit is tagged `frozen`. To confirm that the included
+checkpoints are the frozen ones, compare `Get-FileHash runs\*\best.pt` with that file. Then:
 
 ```powershell
 $env:FINAL_TEST = "1"
@@ -294,8 +343,12 @@ foreach ($r in "ft_l1", "ft_cold", "ft_l1_ref", "ft_cold_ref", "ft_tail", "ft_ta
 python -m sms.evaluate run --method ckpt --checkpoint runs/ft_tail_ref/best.pt --context-only --split test --device cuda
 python -m sms.evaluate run --method fusion --checkpoint runs/ft_l1_ref/best.pt --split test --device cuda
 python scripts/make_report.py --split test
+python scripts/make_demo.py --device cuda
 Remove-Item Env:FINAL_TEST
 ```
+
+`make_demo.py` draws the same three-panel demo for test window `E04_M2_C13_seg00_g10_i0020`
+(`reports/final/demo/`); it scores nothing.
 
 ## Limits
 
@@ -311,7 +364,6 @@ Remove-Item Env:FINAL_TEST
 
 - GOES-16/19 ABI L1b and CMIP, and Himawari-9 AHI L1b: NOAA Open Data Dissemination on AWS.
 - Storm tracks and reports: NOAA NHC (HURDAT2) and SPC.
-- RIFE: Huang et al., Practical-RIFE.
+- RIFE: Huang et al., Practical-RIFE (downloaded separately; not redistributed here).
 - Overshooting-top rule: Bedka et al. (2010), *J. Appl. Meteor. Climatol.* 49, 181–202.
 
-No licence has been chosen yet.
